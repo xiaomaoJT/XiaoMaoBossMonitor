@@ -30,16 +30,16 @@ import { PENDING_DEDUPE, BLOCK_MERGE, blockMergeThreshold, blockMergeTarget, HIT
 /**
  * 计数**统计采样**的节奏（毫秒）：每 60 秒一条，带 `countStatOnly`。
  * 这条只喂统计（统计页 / 图表的分通道数据），不落库、不推送、不进日志-事件。
- * 事件落库另按 `zone.countIntervalSec`（统计推送间隔）分槽。
- * useAiExtras.js 引用同一份值；引擎侧的完整版还有后端同源实现。
+ * 事件落库另走下面的 `countLogSlot()`（按用户配的统计推送间隔）。
+ * 前后端共用这一个值（analyzer.mjs / useAiExtras.js 都 import 它）。
  */
 export const COUNT_STAT_INTERVAL_MS = 60 * 1000
 
 /**
- * §5.176 计数**落库**槽位：按统计推送间隔以本地 00:00 为锚点均分一天。
- * 6 小时 → 一天 4 槽，8 小时 → 3 槽，10 分钟 → 144 槽。用绝对时间算，
- * 刷新页面不会重新起算；判重只需记住槽位号（localStorage）。
- * 0 人不占槽，当前人数非 0 才落。完整版后端用 kv 做同一套判重。
+ * §5.176 计数**落库**槽位：按 `zone.countIntervalSec`（统计推送间隔）以本地
+ * 00:00 为锚点均分一天。6 小时 → 一天 4 槽，8 小时 → 3 槽，10 分钟 → 144 槽。
+ * 用绝对时间算而不是进程内计时器：服务重启 / 改间隔都不会重新起算；判重只需
+ * 记住槽位号（后端 kv、前端 localStorage）。0 人不占槽，当前人数非 0 才落。
  *
  * @param {number} now 当前时间戳（ms）
  * @param {number} intervalSec 统计推送间隔（秒），非法值回落 21600（6 小时，UI 默认）
@@ -70,8 +70,7 @@ export function countLogSlot(now, intervalSec, tzOffsetMin) {
 }
 
 /**
- * §5.174 计数文案的唯一拼装口径（完整版后端 analyzer / 本仓库 useAiExtras /
- * 画面叠加层共用同一份）。
+ * §5.174 计数文案的唯一拼装口径（后端 analyzer / 前端 useAiExtras / 画面叠加层共用）。
  *
  * 「累计经过」来自 Tracker 的真实区域 enter 事件：没圈过真实区域（或通道
  * 「走入/走出」总闸关着）时它恒为 0，显示出来只会让人以为计数坏了。此时
@@ -1775,7 +1774,7 @@ export const BRAND = {
    *    三处不一致时 `npm ci` 会告警、桌面端「关于」与包内版本会对不上。
    *    规则见根目录 CHANGELOG.md（语义化版本：加功能 +0.1.0，修 bug +0.0.1）。
    */
-  version: '1.9.18'
+  version: '1.9.19'
 }
 
 export const STORAGE_KEY = 'monitor-wall-config-v1'
@@ -1803,16 +1802,18 @@ export function stableJson(v) {
 /**
  * 后端生效配置的指纹 = **整份 options**，不是手写的字段清单。
  * ----------------------------------------------------------------------------
- * 同步完整版 §5.133 的真机事故：设置页把「持续异常多少分钟后触发系统重启恢复」
- * 从 185 改成 320，界面显示 320、后端却仍按 185 执行。根因是 App.vue 的
- * backendSyncSignature 逐字段手写了一份「后端关心的 options」清单，漏掉
- * streamRecovery / autoRestart / systemReboot —— 改这三个块指纹不变，
+ * §5.133 真机事故：设置页把「持续异常多少分钟后触发系统重启恢复」从 185 改成
+ * 320，大屏显示 320、托盘拉起的服务却仍按 185 执行。根因是 App.vue 的
+ * backendSyncSignature 逐字段手写了一份「后端关心的 options」清单，
+ * 漏掉 streamRecovery / autoRestart / systemReboot —— 改这三个块指纹不变，
  * 既不触发自动推送，连「立即同步」也会被 pushPayload() 的指纹短路给 skip 掉，
- * 于是新值永远只活在浏览器 localStorage 里。
+ * 于是 320 永远只活在浏览器 localStorage 里，config.json 一直是 185。
  *
- * 「手写字段清单」是复发率最高的一类 bug：每加一个后端生效的配置块，
- * 就得记得回来补一行，忘了就静默失效。改成整份 options 后天然覆盖新字段。
- * 键序无关（见 stableJson），避免拉取配置后因键序变化白白回推一次。
+ * 「手写字段清单」是本项目复发率最高的一类 bug（设置抽屉字段清单也是这么漏的）：
+ * 每加一个后端生效的配置块，就得记得回来补一行，忘了就静默失效。
+ * 这里改成整份 options：只要配置变了就一定会重推，新字段天然覆盖。
+ * options 里确实混着一些纯前端的播放/外观项，跟着推一次只是多一发 POST，
+ * 后端存的就是同一份配置，不会造成两边不一致；比漏推一个阈值安全得多。
  */
 export function backendOptionsSignature(options) {
   return stableJson(options || {})
@@ -2055,8 +2056,11 @@ export function normalizeFaceSilent(face) {
  * @returns {boolean}
  */
 /**
- * 「人脸静默」命中时写进推送状态（pushError）的标准文案。后端 onState 靠它
- * 精确比对落 face_silent 标记；文案改了要连消费方一起改。
+ * 「人脸静默」命中时写进推送状态（pushError）的标准文案。
+ * ----------------------------------------------------------------------------
+ * 为什么抽成常量：后端 onState 依它**精确比对**来落 `face_silent` 标记
+ * （headless-monitor 的 onState 回调），托盘桌面通知与大屏本地提醒靠这个标记
+ * 一起安静。改成别的字（哪怕只改一个标点）判定就断 —— 要改就连消费方一起改。
  */
 export const FACE_SILENT_NOTE = '人脸静默时段内，该人脸组的命中不推送'
 

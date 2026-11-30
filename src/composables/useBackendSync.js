@@ -64,12 +64,13 @@ export const pushFacesSkipped = ref(false)
 
 const SYNC_REV_KEY = 'monitor-wall-sync-rev-v1'
 /**
- * 上一次「真正推到后端」的整份 options 指纹（同步完整版 §5.133）。
+ * 上一次「真正推到后端」的整份 options 指纹（§5.133）。
  *
  * 版本号对齐（localRev === syncRev）只说明**曾经**对齐过，不代表此刻内容一致：
- * 某个后端生效的配置块没进同步指纹时，用户改了它、版本号却纹丝不动，
+ * 一个后端生效的配置块没进同步指纹时，用户改了它、版本号却纹丝不动，
  * 下次打开页面 alignWithBackend() 会直接 markPushSynced()，把这份漂移当成
- * 「已对齐」放过去 —— 界面显示新值、后端仍是旧值。
+ * 「已对齐」放过去 —— 大屏显示新值、config.json 永远是旧值。
+ * 存一份「上次推成功的 options 指纹」才能在开机时把这种漂移认出来并补推一次。
  */
 const PUSHED_OPTIONS_SIG_KEY = 'monitor-wall-pushed-options-sig-v1'
 
@@ -127,7 +128,7 @@ export function writePushedOptionsSig(sig) {
   try {
     s.setItem(PUSHED_OPTIONS_SIG_KEY, String(sig || ''))
   } catch (e) {
-    /* 写不进去只影响下次开机的漂移判定，不影响本次同步 */
+    /* 写不进去只影响下次开机的内容漂移判定，不影响本次同步 */
   }
 }
 
@@ -199,8 +200,9 @@ export async function pullConfig(url) {
  *        本函数会直接跳过（不落状态、不发请求、回 { ok: true, skipped: true }）。
  * @param {object}   options    { url, silent, optionsSig }
  *        optionsSig = 本次推出去的整份 options 指纹；推送成功后落盘，
- *        供下次开机做「版本对齐但内容漂移」的判定（同步完整版 §5.133）。
- *        ⚠️ 自动推送不经过 App.vue 的 pushConfigNow，所以这一步必须放在同步层。
+ *        供下次开机做「版本对齐但内容漂移」的判定（§5.133）。
+ *        ⚠️ 自动推送不经过 App.vue 的 pushConfigNow，所以这一步必须放在同步层，
+ *           否则每次开机都会以为配置没推过、白补一发 POST。
  */
 export async function syncConfigNow(getPayload, { url, silent = false, optionsSig = '' } = {}) {
   const base = backendBase(url)

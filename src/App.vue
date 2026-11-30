@@ -1115,6 +1115,11 @@ async function backendPayload() {
      * 「显示 / 隐藏」状态（hiddenIds）必须一起推上去 —— 它决定哪几路真正在看。
      * 不带它的话：A 机把 4 路隐藏、只留 3 路，B 机从后端拉回来会得到"7 路全开"
      * （那 4 个 id 从没进过后端），用户会以为"只开了 3 路"的配置没被同步。
+     *
+     * ⚠️ 后端把这份名单当**停用**语义（headless-monitor 的 shouldRun 会跳过
+     * 名单里的通道：不拉流、不检测、不推送、不巡检）。UI 文案（顶栏「已关闭
+     * N 路」、设置页开关）一直就是「关」，前端本地检测模式也确实停——这里
+     * 必须对齐，否则常驻后端模式下"关掉的通道照推"，与用户预期相反。
      */
     hiddenIds: [...hiddenIds.value],
     faces: faces.map((f) => ({
@@ -1175,12 +1180,13 @@ async function backendPayload() {
 }
 
 /**
- * 判断「要不要重新同步」的指纹（同步完整版 §5.133）。
- *
- * 以前逐字段手写了一份「后端关心的 options」清单，漏掉
- * streamRecovery / autoRestart / systemReboot —— 改这类配置块时指纹不变：
- * 既不触发自动推送，连「立即同步」也会被 pushPayload() 短路成 skipped，
- * 新值永远只活在浏览器 localStorage 里。
+ * 判断「要不要重新同步」的指纹。
+ * ----------------------------------------------------------------------------
+ * §5.133：以前这里逐字段手写了一份「后端关心的 options」清单，漏掉
+ * streamRecovery / autoRestart / systemReboot —— 改「持续异常 N 分钟后触发系统
+ * 重启恢复」时指纹纹丝不动：既不触发自动推送，连设置页「立即同步」也会被
+ * pushPayload() 的「跟后端手上那份一样」短路成 skipped。于是 320 永远只活在
+ * 浏览器 localStorage 里，托盘拉起的服务仍按 config.json 里的 185 执行。
  *
  * 现在整份 options 进指纹（键序无关，见 defaults.js 的 backendOptionsSignature）：
  * 任何配置块改动都会推，新加的后端生效字段天然覆盖，不用再回来补清单。
@@ -1268,7 +1274,7 @@ async function pushPayload() {
  *
  * force = 无视「跟后端手上那份一样」的短路，必发一次。两个用途：
  *   ① 设置页「立即同步」——用户手点了就是想发，被 skip 掉会让人以为按钮坏了；
- *   ② 开机内容漂移修复——版本对齐但内容没对齐时，必须真发一发才能写进后端。
+ *   ② 开机内容漂移修复——版本对齐但内容没对齐时，必须真发一发才能写进 config.json。
  */
 async function pushConfigNow({ silent = true, force = false } = {}) {
   if (!options.backend || !options.backend.url) return { ok: false, error: '未配置服务地址' }
@@ -1493,12 +1499,16 @@ async function alignWithBackend() {
 
   if (localRev.value > 0 && localRev.value === syncRev.value) {
     /*
-     * 「版本对齐 ≠ 内容对齐」：localRev 只记「上次交换到哪个版本」，
-     * 某个后端生效的配置块若没进同步指纹，用户改了它、版本号根本不会动，
-     * 这一分支就会把漂移当成「已对齐」直接 markPushSynced() 放过去。
-     * 拿「上次真正推成功的整份 options 指纹」比一次：不一样就补推一次
-     * （force 绕开短路）。老版本升级上来时这份存档不存在 → 首启补推一次，
-     * 之后就不会再发生；推失败则不落盘，下次开机继续补。
+     * §5.133「版本对齐 ≠ 内容对齐」：
+     * localRev 只记「上次交换到哪个版本」，可某个后端生效的配置块若没进同步
+     * 指纹，用户改了它、版本号根本不会动 —— 这一分支就会把漂移当成「已对齐」
+     * 直接 markPushSynced() 放过去。真机表现：大屏 320 分钟、config.json 185
+     * 分钟，托盘拉起的服务按 185 执行，怎么重启都不变。
+     *
+     * 拿「上次真正推成功的整份 options 指纹」比一次：不一样就说明本机有
+     * 没推出去的改动，补推一次（force，绕开 pushPayload 的短路）。老版本升级
+     * 上来时这份存档不存在 → 首启补推一次（rev +1），之后就不会再发生。
+     * 推失败则指纹不落盘，下次开机继续补，不会把漂移永久咽下去。
      */
     if (readPushedOptionsSig() !== backendOptionsSignature(options)) {
       await pushConfigNow({ silent: false, force: true })
@@ -2584,21 +2594,36 @@ function onAlarm(payload) {
   const cam = cameras.value.find((c) => c.id === payload.id) || {}
 
   /*
-   * §5.172 统计采样（countStatOnly）：只喂统计，不进事件列表 / 不落 IndexedDB /
+   * §5.172 统计采样（countStatOnly）：只喂统计、不进事件列表 / 不落 IndexedDB /
    * 不响铃 / 不推送。§5.168 时它进列表刷屏；统计在下面的 statEvent 里照记，
    * 统计页「计数」照常实时。§5.176 起落库另按「统计推送间隔」00:00 分槽，
    * 带 countLogSlot 的那条才走全流程；0 人 / 未到槽位都只喂统计。
    */
   if (record.countStatOnly !== true) appendEvent(record)
   /*
-   * 人脸静默先于一切本地提醒判定（与推送链路同一份 faceSilentBlockPush）：
-   * 否则会出现「推送三端安静了、本机却照样响」。事件照记、统计照算，只是不吵。
-   * countStatOnly 是计数统计采样（每 60 秒一条），只喂统计、不提醒、不推三端，
-   * 否则每 60 秒响一次会把真正的报警淹没。判定与后端同源。
+   * 「人脸静默」先于一切本地提醒判定（defaults.faceSilentBlockPush，与推送链路
+   * 同一份纯函数）。⚠️ 此前 beep / 报警卡片 / 桌面通知 / 标题闪烁都发生在
+   * handleAlarm 之前（handleAlarm 里才有人脸静默闸门），于是「推送三端安静了、
+   * 本机却照样响」—— 2026-11-06 真机反馈的另一半根因。
+   * 本机检测用页面实时配置判；后端检测下配置也经 useBackendSync 同步到这份
+   * options，同源同判定。事件照记、统计照算（statEvent 不受影响），只是不吵。
+   */
+  /*
+   * §5.172 计数统计采样事件（countStatOnly）：只喂统计，不进列表 / 不落库 /
+   * 不响铃 / 不弹卡 / 不闪标题 / 不推三端。采样每 60 秒一条，若照常提醒就是
+   * 每 60 秒响一次，把真正的报警淹没。判定与后端 handleEvent 同源。
    */
   const faceSilent =
     isFaceHit(record) && !isFlowEvent(record) && faceSilentBlockPush(options.face, record.faceName, Date.now())
   if (!faceSilent && record.countStatOnly !== true) {
+    /*
+     * ⚠️ 这里原来还会 showToast(`${name}：${brief}`) —— 报警时在顶部正中弹一条
+     * 「大厅：监测到画面变动」式的文字提示（item 118 已去掉）。
+     * 原因：它和左上角的报警通知卡片、还有声音、标题闪烁是同一件事讲三遍，
+     * 而顶部正中这条最挡画面（正好压在画面上方），且和事件面板里的文案重复。
+     * 报警的呈现统一交给 NotifyStack（可配四角）+ 声音 + 标题闪烁。
+     * 其它场景的 toast（保存成功、切通道、导出完成…）是"操作反馈"，全部保留。
+     */
     if (options.alarmSound) beep(payload.type)
     // 报警通知卡片（带缩略图，10 秒自动消失）
     pushNotify(record)
@@ -2662,7 +2687,7 @@ function onAlarm(payload) {
     return
   }
 
-  // §5.172 计数统计采样：只喂统计，不推三端（与后端 handleEvent 同一判定）
+  // §5.168 计数统计采样：只记事件 + 统计，不推三端（与后端 handleEvent 同一判定）
   if (record.countStatOnly === true) return
 
   push.handleAlarm(record)

@@ -233,6 +233,8 @@ function hoursOf(d) {
   HOUR_METRIC_KEYS.forEach((k) => {
     if (!Array.isArray(H[k])) H[k] = zeros24()
   })
+  // §5.206 采样桶不在对外指标表里（大屏热力图不切换它），单独补零
+  if (!Array.isArray(H.alarmsSample)) H.alarmsSample = zeros24()
   if (!H.types || typeof H.types !== 'object') H.types = {}
   return H
 }
@@ -253,6 +255,13 @@ function emptyAttrs() {
 function emptyDay() {
   return {
     alarms: 0,
+    /**
+     * §5.206 今日报警里属于「60 秒区域计数采样」的次数（alarms 的**子集**）。
+     * 采样不落库 / 不存图 / 不推送，但照常计入 alarms；单列这一份供展示层
+     * 拆出「有效报警 = alarms − alarmsSample」。alarms 本身不动，历史趋势
+     * 不会断层；老存档缺字段由 prune 补 0，天然向后兼容。
+     */
+    alarmsSample: 0,
     /** 按类型的报警次数 */
     byType: {},
     /**
@@ -337,8 +346,8 @@ function emptyDay() {
      * 只存边沿，不每分钟轮询；区间在线率由相邻两次翻转的时长补出来。
      */
     channelStateEvents: [],
-    /** 小时桶（热力图用），见文件头说明 */
-    hours: { alarms: zeros24(), push: zeros24(), hits: zeros24(), known: zeros24(), types: {} }
+    /** 小时桶（热力图用），见文件头说明；§5.206 alarmsSample 与 alarms 同桶位 */
+    hours: { alarms: zeros24(), alarmsSample: zeros24(), push: zeros24(), hits: zeros24(), known: zeros24(), types: {} }
   }
 }
 
@@ -485,6 +494,8 @@ function prune(days) {
       // `...d` 已经把 dh 带进来了，这里整段覆盖成规整过的版本。
       hours: {
         alarms: norm24(dh.alarms),
+        // §5.206 旧存档没有采样桶：补成全 0，读的地方不必到处判空
+        alarmsSample: norm24(dh.alarmsSample),
         push: norm24(dh.push),
         hits: norm24(dh.hits),
         known: norm24(dh.known),
@@ -694,6 +705,13 @@ export function statAlarm(type, ts = Date.now(), meta) {
     const H = hoursOf(d)
     d.alarms += 1
     H.alarms[h] += 1
+    /* §5.206 单列「60 秒计数采样」：只对带 countStatOnly 标记的事件 +1，
+     * 与 alarms 同一时刻、同一个小时桶，展示层据此得到有效报警。
+     * 落库的 countLogSlot 不带这个标记，不会误计进采样。 */
+    if (type === 'count' && meta && meta.countStatOnly === true) {
+      d.alarmsSample = (Number(d.alarmsSample) || 0) + 1
+      H.alarmsSample[h] = (Number(H.alarmsSample && H.alarmsSample[h]) || 0) + 1
+    }
     if (type) {
       d.byType[type] = (d.byType[type] || 0) + 1
       /*
@@ -1153,6 +1171,8 @@ export function aggregate(keys) {
     const d = dailyStats.days[k]
     if (!d) return
     total.alarms += d.alarms || 0
+    // §5.206 采样是 alarms 的子集，跨天同样求和；旧存档缺字段按 0
+    total.alarmsSample += Number(d.alarmsSample) || 0
     total.offline += d.offline || 0
     total.online += d.online || 0
     total.personHits += d.personHits || 0
@@ -1316,6 +1336,9 @@ export function aggregate(keys) {
       const dst = th[m]
       for (let i = 0; i < 24; i += 1) dst[i] += src[i]
     })
+    // §5.206 采样桶同样按位跨天相加（不进对外指标表，避免大屏多一个切换项）
+    const sampleSrc = norm24(dh.alarmsSample)
+    for (let i = 0; i < 24; i += 1) th.alarmsSample[i] += sampleSrc[i]
     // 类型 × 小时是稀疏的：没数的行直接跳过，有数才建
     const dt = dh.types || {}
     HOUR_TYPE_KEYS.forEach((t) => {

@@ -8,6 +8,7 @@
           :key="p.key"
           class="seg-btn"
           :class="{ on: period === p.key }"
+          :title="p.full"
           @click="period = p.key"
         >
           {{ p.label }}
@@ -335,26 +336,41 @@ const TYPE_COLOR = {
 }
 
 /* ==================== 周期切换 ==================== */
+/**
+ * §5.210 与托盘控制台统计页同口径：五档区间，按钮用短文案、数据 label 用全称。
+ * 短按钮是为了默认窗口宽度下五档能排成一行；全称留给 periodNote / title，
+ * 避免出现「今有效报警」这种断句。多日档统一走逐日对比，单日档显示具体日期。
+ */
 const PERIODS = [
-  { key: 'today', label: '今日' },
-  { key: 'yesterday', label: '昨日' },
-  { key: 'week', label: `近 ${KEEP_DAYS} 天` }
+  { key: 'today', label: '今', full: '今日' },
+  { key: 'yesterday', label: '昨', full: '昨日' },
+  { key: 'before', label: '前', full: '前日' },
+  { key: 'last3', label: '近3天', full: '近 3 天' },
+  { key: 'week', label: '近7天', full: `近 ${KEEP_DAYS} 天` }
 ]
+const PERIOD_LABELS = Object.fromEntries(PERIODS.map((p) => [p.key, p.full]))
+const MULTI_DAY_PERIODS = new Set(['last3', 'week'])
 const period = ref('week')
 
-/** 当前周期对应哪些日期键（早 → 晚） */
-const rangeKeys = computed(() => {
-  const now = Date.now()
-  if (period.value === 'today') return [recentDayKeys(1, now)[0]]
-  if (period.value === 'yesterday') {
-    // 昨天 = 从今天键往前推一天。用本地日期算，别用 UTC（会错一天）。
-    const d = new Date()
-    d.setDate(d.getDate() - 1)
-    const p = (n) => String(n).padStart(2, '0')
-    return [`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`]
-  }
+/** 本地日历日往前推 n 天；不用 UTC 毫秒减法（DST 会错一天） */
+function localDayKeyDaysAgo(n, now) {
+  const d = new Date(now)
+  d.setDate(d.getDate() - n)
+  const p = (v) => String(v).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+/** 当前周期对应哪些日期键（早 → 晚）。抽成纯函数，探针可真执行并逐条变异判红 */
+function periodDayKeys(key, now) {
+  if (key === 'today') return [recentDayKeys(1, now)[0]]
+  if (key === 'yesterday') return [localDayKeyDaysAgo(1, now)]
+  if (key === 'before') return [localDayKeyDaysAgo(2, now)]
+  if (key === 'last3') return recentDayKeys(3, now)
   return recentDayKeys(KEEP_DAYS, now)
-})
+}
+
+/** 当前周期对应哪些日期键（早 → 晚） */
+const rangeKeys = computed(() => periodDayKeys(period.value, Date.now()))
 
 const total = computed(() => aggregate(rangeKeys.value))
 
@@ -373,8 +389,11 @@ const hasData = computed(() => {
 
 const periodNote = computed(() => {
   const keys = rangeKeys.value
-  if (period.value === 'week') return `共 ${keys.length} 天（统计仅保留最近 ${KEEP_DAYS} 天）`
-  return keys[0] || ''
+  const label = PERIOD_LABELS[period.value] || ''
+  if (MULTI_DAY_PERIODS.has(period.value)) {
+    return `${label} · 共 ${keys.length} 天（统计仅保留最近 ${KEEP_DAYS} 天）`
+  }
+  return `${label} · ${keys[0] || ''}`
 })
 
 const perDayText = computed(() => {
