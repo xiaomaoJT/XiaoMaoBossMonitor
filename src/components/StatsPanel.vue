@@ -337,16 +337,16 @@ const TYPE_COLOR = {
 
 /* ==================== 周期切换 ==================== */
 /**
- * §5.210 与托盘控制台统计页同口径：五档区间，按钮用短文案、数据 label 用全称。
- * 短按钮是为了默认窗口宽度下五档能排成一行；全称留给 periodNote / title，
- * 避免出现「今有效报警」这种断句。多日档统一走逐日对比，单日档显示具体日期。
+ * §5.210 / §5.211 与托盘控制台统计页同口径：五档区间，按钮与数据 label 都用全称
+ * （今日 / 昨日 / 前日 / 近3日 / 近7日）。T 代号只用于托盘概览卡，大屏不用。
+ * 多日档统一走逐日对比，单日档显示具体日期。
  */
 const PERIODS = [
-  { key: 'today', label: '今', full: '今日' },
-  { key: 'yesterday', label: '昨', full: '昨日' },
-  { key: 'before', label: '前', full: '前日' },
-  { key: 'last3', label: '近3天', full: '近 3 天' },
-  { key: 'week', label: '近7天', full: `近 ${KEEP_DAYS} 天` }
+  { key: 'today', label: '今日', full: '今日' },
+  { key: 'yesterday', label: '昨日', full: '昨日' },
+  { key: 'before', label: '前日', full: '前日' },
+  { key: 'last3', label: '近3日', full: '近3日' },
+  { key: 'week', label: '近7日', full: `近 ${KEEP_DAYS} 日` }
 ]
 const PERIOD_LABELS = Object.fromEntries(PERIODS.map((p) => [p.key, p.full]))
 const MULTI_DAY_PERIODS = new Set(['last3', 'week'])
