@@ -1534,6 +1534,11 @@
   border-color: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
+.sd-scope .tag:disabled{
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
 .sd-scope .tag.ghost{
   color: var(--text-dim-2);
   background: transparent;

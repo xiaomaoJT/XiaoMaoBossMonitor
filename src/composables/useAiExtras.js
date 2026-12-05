@@ -13,7 +13,7 @@
  *     否则 0.6 次/秒的检测频率下，同一个人站着不动会白白烧掉大量算力。
  */
 import { ref } from 'vue'
-import { Tracker, attachFacesToTracks, pickFaceFor, tracksDueForFace, faceReuseFresh, faceRetryDue, faceTuning, pendingFullConf } from './useTracker.js'
+import { Tracker, attachFacesToTracks, pickFaceFor, tracksDueForFace, faceReuseFresh, faceRetryDue, faceTuning, pendingFullConf, isFlowOnlyZone } from './useTracker.js'
 import {
   alignFace,
   cropBox,
@@ -219,7 +219,8 @@ export function useAiExtras(options) {
   const poses = ref([])
   const counts = ref({ current: 0, totalIn: 0, totalOut: 0 })
   /** §5.174：有真实圈选区域（且没被走入/走出总闸关掉）时 totalIn 才有意义 */
-  const countZoneOn = () => tracker.zones.some((z) => !z.virtual && z.enterExit !== false)
+  // §5.218：仅流向区域不算「真实计数区域」，否则只有流向闸门时计数会假装有区域
+  const countZoneOn = () => tracker.zones.some((z) => !z.virtual && !isFlowOnlyZone(z) && z.enterExit !== false)
   /** 扩展功能的运行状态，给设置页显示 */
   const status = ref({ face: '', pose: '', tracks: 0 })
 
@@ -312,7 +313,7 @@ export function useAiExtras(options) {
     if (!camExtOn(cam, 'enterExit')) {
       zones = zones.map((z) => ({ ...z, enterExit: false }))
     }
-    const key = JSON.stringify(zones.map((z) => [z.id, z.rect, z.enterExit, z.loiter, z.loiterSec, z.loiterRadius, !!z.virtual, z.countEnabled]))
+    const key = JSON.stringify(zones.map((z) => [z.id, z.rect, z.enterExit, z.loiter, z.loiterSec, z.loiterRadius, !!z.virtual, z.countEnabled, isFlowOnlyZone(z)]))
     if (key === zonesKey) return
     zonesKey = key
     tracker.setZones(zones)
@@ -405,8 +406,8 @@ export function useAiExtras(options) {
       }
       // 报警事件：一定进 zoneEvents（原行为），并上抛报警
       // 报警关了的走入 / 走出：仅当「人员流向」开着时进 zoneEvents 供 2.5 配对，但**不报警**
-      // 虚拟区域（画面全区域）事件：只喂流向引擎，绝不作为报警上抛（否则每人出现一次就刷一条）
-      if (!alarmOff && !evt.virtual) {
+      // 虚拟区域（画面全区域）与 §5.218 仅流向区域事件：只喂流向引擎，绝不作为区域事件 / 报警上抛
+      if (!alarmOff && !evt.virtual && !evt.flowOnly) {
         zoneEvents.push(out)
         emit(out)
       } else if (flowsOn && (isEnter || isExit)) {

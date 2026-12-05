@@ -220,6 +220,7 @@ import { EVENT_DEFAULTS, EVENT_GROUPS } from '../composables/useAlarmText'
 import { hitPageCount as hitPageCountOf, sliceHitPage } from '../composables/faceHitPaging'
 import { aiSlotBackend, aiSlotState } from '../composables/useAiDetector'
 import { camExtOn } from '../composables/useAiExtras'
+import { isFlowOnlyZone } from '../composables/useTracker'
 import { blockMergeThreshold, BLOCK_MERGE, HIT_MARGIN, hitMarginThreshold } from '../composables/vecMatch'
 import {
   DEFAULT_FACE_MAX,
@@ -432,7 +433,9 @@ function zoneOptions(camId) {
   const cam = flowCams.value.find((c) => c.id === camId)
   if (!cam) return []
   const full = { value: FLOW_FULL_ZONE, label: `画面全区域（不圈选，整幅画面）` }
-  const zones = Array.isArray(cam.zones) ? cam.zones.map((z) => ({ value: z.id, label: z.name || z.id })) : []
+  const zones = Array.isArray(cam.zones)
+    ? cam.zones.map((z) => ({ value: z.id, label: `${z.name || z.id}${isFlowOnlyZone(z) ? '（仅流向）' : ''}` }))
+    : []
   return [full, ...zones]
 }
 

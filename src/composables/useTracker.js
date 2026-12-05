@@ -42,6 +42,17 @@ export function footOf(box) {
   return { x: box.x + box.w / 2, y: box.y + box.h }
 }
 
+/**
+ * §5.218 区域用途判据：标记了 `flowOnly` 的区域只给人员流向当「进出闸门」。
+ *
+ * 它仍然要产生 enter / exit 边沿，流向引擎靠这两类事件串链；但它不再产生
+ * 走入 / 走出 / 徘徊报警，也不进人员计数 / 驻留 / 分钟线统计。
+ * 判据放在零依赖的 tracker 层，前端 useAiExtras 与后端 analyzer 共用同一份。
+ */
+export function isFlowOnlyZone(zone) {
+  return !!(zone && zone.flowOnly === true)
+}
+
 export class Tracker {
   /**
    * @param {object} [opts]
@@ -96,9 +107,9 @@ export class Tracker {
     return 8
   }
 
-  /** 是否计入某区域的计数（真实区域 + 区域级计数开关默认开） */
+  /** 是否计入某区域的计数（真实区域 + 非仅流向区域 + 区域级计数开关默认开） */
   _countsFor(zone) {
-    return !!(zone && !zone.virtual && zone.countEnabled !== false)
+    return !!(zone && !zone.virtual && !isFlowOnlyZone(zone) && zone.countEnabled !== false)
   }
 
   /** 由 zoneStats 重算全通道汇总 totalIn / totalOut */
@@ -529,7 +540,9 @@ export class Tracker {
           // 走出的是「这一个人」；区域里还剩几个不影响这条事件的主体
           people: 1,
           // 虚拟区域（人员流向的「画面全区域」）：只产事件，不计入人员计数
-          virtual: !!zone.virtual
+          virtual: !!zone.virtual,
+          // §5.218 仅流向区域：事件只喂流向引擎，不作为区域事件 / 计数
+          flowOnly: isFlowOnlyZone(zone)
         })
         if (this._countsFor(zone)) {
           const zs = this.zoneStats[key] || (this.zoneStats[key] = { totalIn: 0, totalOut: 0 })
@@ -571,7 +584,9 @@ export class Tracker {
             // 此刻该区域里有几个人（含刚踏入的这一个）：事件文案「有 N 人走入 …」
             people: Math.max(1, this._insideCount(zone.id)),
             // 虚拟区域（人员流向的「画面全区域」）：只产事件，不计入人员计数
-            virtual: !!zone.virtual
+            virtual: !!zone.virtual,
+            // §5.218 仅流向区域：事件只喂流向引擎，不作为区域事件 / 计数
+            flowOnly: isFlowOnlyZone(zone)
           })
           if (this._countsFor(zone)) {
             const zs = this.zoneStats[zone.id] || (this.zoneStats[zone.id] = { totalIn: 0, totalOut: 0 })
@@ -598,7 +613,9 @@ export class Tracker {
             dwellMs,
             // 走出的是「这一个人」
             people: 1,
-            virtual: !!zone.virtual
+            virtual: !!zone.virtual,
+            // §5.218 仅流向区域：事件只喂流向引擎，不作为区域事件 / 计数
+            flowOnly: isFlowOnlyZone(zone)
           })
           if (this._countsFor(zone)) {
             const zs = this.zoneStats[zone.id] || (this.zoneStats[zone.id] = { totalIn: 0, totalOut: 0 })
@@ -608,8 +625,8 @@ export class Tracker {
         }
       }
 
-      /* ---- 徘徊 ---- */
-      if (inNow && zone.loiter && !st.loitered) {
+      /* ---- 徘徊 ----（仅流向区域不产徘徊：流向引擎只消费 enter / exit） */
+      if (inNow && zone.loiter && !isFlowOnlyZone(zone) && !st.loitered) {
         const needMs = Math.max(5000, (Number(zone.loiterSec) || 20) * 1000)
         if (t - st.since >= needMs) {
           const radius = Number(zone.loiterRadius) > 0 ? Number(zone.loiterRadius) : 0.08

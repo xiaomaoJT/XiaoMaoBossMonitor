@@ -110,6 +110,7 @@
       </span>
       <p class="hint tight">
         通道级「走入/走」总闸在各路画面的「更多操作 → 走入/走」里 —— 关掉它即整路不再捕获进出事件（这里的「进出」是逐区域细调）。
+        「仅流向」区域仍会产生进出供人员流向配对，但不再上报走入 / 走出 / 徘徊，也不计入人员计数与驻留统计。
       </p>
       <div class="zone-list" v-if="zoneRows.length">
         <div class="zone-row" v-for="r in zoneRows" :key="r.camId + ':' + r.zone.id">
@@ -121,27 +122,38 @@
           />
           <button
             class="tag"
-            :class="{ on: r.zone.enterExit !== false }"
-            title="这一区域是否上报进出"
+            :class="{ on: r.zone.enterExit !== false || isFlowOnlyZone(r.zone) }"
+            :disabled="isFlowOnlyZone(r.zone)"
+            title="这一区域是否上报进出（仅流向区域必须为开）"
             @click="zoneUpdate(r.camId, r.zone.id, { enterExit: r.zone.enterExit === false })"
           >
             进出
           </button>
           <button
             class="tag"
-            :class="{ on: r.zone.loiter !== false }"
-            title="这一区域是否做徘徊检测"
+            :class="{ on: r.zone.loiter !== false && !isFlowOnlyZone(r.zone) }"
+            :disabled="isFlowOnlyZone(r.zone)"
+            title="这一区域是否做徘徊检测（仅流向区域不做）"
             @click="zoneUpdate(r.camId, r.zone.id, { loiter: r.zone.loiter === false })"
           >
             徘徊
           </button>
           <button
             class="tag"
-            :class="{ on: r.zone.countEnabled !== false }"
-            title="这一区域是否计入「累计经过人次」（可多开，每人经过不同区域各记一次）"
+            :class="{ on: r.zone.countEnabled !== false && !isFlowOnlyZone(r.zone) }"
+            :disabled="isFlowOnlyZone(r.zone)"
+            title="这一区域是否计入「累计经过人次」（仅流向区域不计）"
             @click="zoneUpdate(r.camId, r.zone.id, { countEnabled: r.zone.countEnabled === false })"
           >
             计数
+          </button>
+          <button
+            class="tag"
+            :class="{ on: isFlowOnlyZone(r.zone) }"
+            title="仅给人员流向当进出闸门：不产生区域事件、不计数；仍必须开启进出"
+            @click="toggleFlowOnly(r)"
+          >
+            仅流向
           </button>
           <button class="mini-btn danger" title="删除该区域" @click="zoneRemove(r.camId, r.zone.id)">删除</button>
         </div>
@@ -155,9 +167,19 @@
 
 <script setup>
 import { inject } from 'vue'
+import { isFlowOnlyZone } from '../../composables/useTracker'
 
 /* 设置抽屉上下文（父级 SettingsDrawer 用 provide('sd', …) 暴露全部状态 / 函数 / emit / props） */
 const sd = inject('sd')
 const { OPT_LOITER_RADIUS, SelectField, countIntervalChoices, countIntervalPicked, emit, opts, props, zoneAnyOn, zoneRemove, zoneRows, zoneUpdate } = sd
 const { cameras, options, hiddenIds, layouts, layoutKey, native, events, openTab, tempSilent } = props
+
+/** 仅流向是「用途」开关：开启时强制保住流向物理前提（进出），其余三项执行层自动忽略 */
+function toggleFlowOnly(r) {
+  const next = !isFlowOnlyZone(r.zone)
+  zoneUpdate(r.camId, r.zone.id, {
+    flowOnly: next,
+    enterExit: next ? true : r.zone.enterExit
+  })
+}
 </script>
