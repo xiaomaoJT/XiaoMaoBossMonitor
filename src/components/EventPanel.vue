@@ -393,6 +393,7 @@
 
             <div class="dt-flow" v-if="flowNodes(detail).length">
               <div class="dt-flow-title">流向轨迹（{{ flowNodes(detail).length }} 个节点）</div>
+              <div class="dt-flow-note">橙色虚线框 = 轨迹消失时的最后已知位置，不是当前帧人体框。</div>
               <div class="dt-flow-row">
                 <figure class="dt-flow-node" v-for="(n, i) in flowNodes(detail)" :key="i">
                   <img v-if="n.src" :src="n.src" :alt="n.label" @click="openFlowPreview(n.src, detail)" />
@@ -1758,6 +1759,13 @@ header {
   font-weight: 600;
   color: var(--accent-text-strong);
   margin-bottom: 8px;
+}
+
+.dt-flow-note {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-dim-2);
+  margin: -2px 0 8px;
 }
 
 .dt-flow-row {

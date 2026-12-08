@@ -468,14 +468,24 @@ export function useAiExtras(options) {
         if (evt.type !== 'exit' && evt.type !== 'enter') continue
         const tr = res.tracks.find((t) => t.id === evt.trackId)
         const gid = tr && tr.face && tr.face.id ? tr.face.name : null // 已知人=归组名；陌生人(face.id=0)=null
-        const shot = safeThumb(frame.canvas, evt.box)
+        /*
+         * §5.221 轨迹消失型出场的 evt.box 是最后已知位置，不是当前帧位置。
+         * 若此刻已有同一身份的新轨迹，就改用新框；否则缩略图留空，整帧图把旧框画成
+         * 橙色虚线（最后已知位置），不再冒充当前人体框。
+         */
+        const freshBox = evt.boxStale
+          ? ((res.tracks.find((t) => gid && t.face && t.face.name === gid && t.misses === 0) || {}).box || null)
+          : evt.box
+        const shotBox = freshBox || (evt.boxStale ? null : evt.box)
+        const shot = safeThumb(frame.canvas, shotBox)
         /*
          * 整帧原图（与 shot 同帧一起抓）：详情页「流向轨迹」的每个节点都要能看原图
          * —— 只存人形小图的话，用户想看清「是谁在什么画面里走过的」还得回去翻主图。
          * 采集时机同样是唯一的：此刻 canvas 就是事发那一帧；走完全程再补拍早换了画面。
-         * frameShotWithFace 会在框上画一圈边框，节点图因此自带「人在哪里」的标注。
          */
-        const fullShot = frameShotWithFace(frame.canvas, evt.box)
+        const fullShot = frameShotWithFace(frame.canvas, freshBox || evt.box, {
+          stale: !!evt.boxStale && !freshBox
+        })
         const at = evt.at || now
         if (evt.type === 'exit') {
           // 出场：记一条 departure（窗口内等待对应入场配对）

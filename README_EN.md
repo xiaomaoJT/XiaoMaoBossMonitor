@@ -157,7 +157,7 @@ The following capabilities belong to separate components (the always-on analysis
 
 ### 4.1 Feature comparison: is what you want actually here?
 
-> Version basis: full edition **v2.8.19** / this repository **v1.9.21** (this repo's revision number increments per sync affecting this repo; see the `1.9.21` section in [CHANGELOG](CHANGELOG.md)). The ❌ entries below exist in the full edition — this repo simply **does not include them**, they are not hidden or left undocumented.
+> Version basis: full edition **v2.8.22** / this repository **v1.9.22** (this repo's revision number increments per sync affecting this repo; see the `1.9.22` section in [CHANGELOG](CHANGELOG.md)). The ❌ entries below exist in the full edition — this repo simply **does not include them**, they are not hidden or left undocumented.
 
 | What you want to do | This repo | Notes / alternative |
 |---|---|---|

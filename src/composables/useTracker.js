@@ -17,6 +17,10 @@
  */
 
 const EPS = 1e-6
+/** §5.221 关联预测：最多按最近速度外推 0.5s，速度本身也限幅，防止单帧抖动把轨迹打飞 */
+const MAX_PREDICT_SEC = 0.5
+const MAX_PREDICT_V = 1.2
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
 function iou(a, b) {
   const x1 = Math.max(a.x, b.x)
@@ -365,8 +369,19 @@ export class Tracker {
         const ov = iou(tr.box, d)
         const dcx = d.x + d.w / 2
         const dcy = d.y + d.h / 2
-        const dist = Math.hypot(dcx - tr.cx, dcy - tr.cy)
-        // IoU 和质心距离满足其一就允许配对：IoU 管慢速，距离管快速移动
+        const distNow = Math.hypot(dcx - tr.cx, dcy - tr.cy)
+        /*
+         * §5.221 速度外推：原来只算当前位置距离，人走快一点、或短暂丢失后重新出现，
+         * 就超过 maxDistance 被当成新轨迹；旧轨迹带着 12 帧前的框消失，
+         * 流向起点抓拍于是把旧框画到新画面上。这里用已平滑的 vx/vy 预测一帧，
+         * 只在轨迹已确认且速度可信时生效；限幅 + 短窗口避免把 A 匹到 B。
+         */
+        const dt = Math.max(0, Math.min(MAX_PREDICT_SEC, (t - tr.lastSeen) / 1000))
+        const canPredict = tr.hits >= 3 && tr.misses <= 2 && dt > 0.05
+        const pcx = canPredict ? tr.cx + clamp(tr.vx, -MAX_PREDICT_V, MAX_PREDICT_V) * dt : tr.cx
+        const pcy = canPredict ? tr.cy + clamp(tr.vy, -MAX_PREDICT_V, MAX_PREDICT_V) * dt : tr.cy
+        const dist = canPredict ? Math.min(distNow, Math.hypot(dcx - pcx, dcy - pcy)) : distNow
+        // IoU 和质心距离满足其一就允许配对：IoU 管慢速，距离（含预测）管快速移动
         if (ov < this.iouThreshold && dist > this.maxDistance) continue
         const cost = 1 - ov + (dist / Math.max(EPS, this.maxDistance)) * 0.45
         pairs.push({ tr, i, cost })
@@ -535,6 +550,13 @@ export class Tracker {
           trackId: tr.id,
           at: t,
           box: { ...tr.box },
+          /**
+           * §5.221 轨迹消失型出场的 box 是最后一次成功匹配的位置，最多已经旧了
+           * maxMisses 帧。抓拍侧必须据此改用「最后位置」标注或同身份的新框，
+           * 不能把它当成当前帧的人体框画成实心蓝框。
+           */
+          boxStale: true,
+          boxAt: tr.lastSeen || t,
           dwellMs,
           gone: true,
           // 走出的是「这一个人」；区域里还剩几个不影响这条事件的主体

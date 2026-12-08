@@ -572,14 +572,16 @@ export function cropBox(source, box, outSize = 320, padRatio = 0.12) {
  *
  * @param {object} source 带 width/height 且可 drawImage 的画布（整帧）
  * @param {object} [box] 人脸框（归一化 x/y/w/h）；不传则不画边框
- * @param {{maxW?:number, quality?:number, boxColor?:string}} [opts]
+ * @param {{maxW?:number, quality?:number, boxColor?:string, stale?:boolean}} [opts]
+ *   stale=true 时画橙色虚线框，表示「轨迹消失时的最后已知位置」，不是当前帧的人体框。
  * @returns {string} dataURL（失败返回 ''）
  */
 export function frameShotWithFace(source, box, opts = {}) {
   if (!source) return ''
   const maxW = Number(opts.maxW) || 800
   const quality = Math.max(0.1, Math.min(1, Number(opts.quality) || 0.6))
-  const boxColor = opts.boxColor || '#16c2ff'
+  const stale = opts.stale === true
+  const boxColor = opts.boxColor || (stale ? '#f0a020' : '#16c2ff')
   const sw = source.naturalWidth || source.width || 0
   const sh = source.naturalHeight || source.height || 0
   if (!sw || !sh) return ''
@@ -601,10 +603,41 @@ export function frameShotWithFace(source, box, opts = {}) {
       if (w > 1 && h > 1) {
         const lw = Math.max(1, Math.round(dw * 0.004))
         ctx.fillStyle = boxColor
-        ctx.fillRect(x, y, w, lw) // 上
-        ctx.fillRect(x, y + h - lw, w, lw) // 下
-        ctx.fillRect(x, y, lw, h) // 左
-        ctx.fillRect(x + w - lw, y, lw, h) // 右
+        if (stale) {
+          /*
+           * §5.221 后端 CanvasShim 只实现 fillRect，不能用 strokeRect / setLineDash。
+           * 这里手工拼虚线框：橙色虚线 + 四角加粗，和实心蓝框一眼可分。
+           */
+          const dash = Math.max(3, Math.round(dw * 0.01))
+          const hw = Math.max(1, Math.min(lw, w))
+          const vw = Math.max(1, Math.min(lw, h))
+          const drawH = (yy) => {
+            for (let xx = x; xx < x + w; xx += dash * 2) {
+              const seg = Math.min(dash, x + w - xx)
+              if (seg > 0) ctx.fillRect(xx, yy, seg, hw)
+            }
+          }
+          const drawV = (xx) => {
+            for (let yy = y; yy < y + h; yy += dash * 2) {
+              const seg = Math.min(dash, y + h - yy)
+              if (seg > 0) ctx.fillRect(xx, yy, vw, seg)
+            }
+          }
+          drawH(y)
+          drawH(y + h - hw)
+          drawV(x)
+          drawV(x + w - vw)
+          const corner = Math.max(dash, lw * 3)
+          ctx.fillRect(x, y, Math.min(corner, w), Math.min(lw, h))
+          ctx.fillRect(x, y, Math.min(lw, w), Math.min(corner, h))
+          ctx.fillRect(x + w - Math.min(lw, w), y, Math.min(lw, w), Math.min(corner, h))
+          ctx.fillRect(x, y + h - Math.min(lw, h), Math.min(corner, w), Math.min(lw, h))
+        } else {
+          ctx.fillRect(x, y, w, lw) // 上
+          ctx.fillRect(x, y + h - lw, w, lw) // 下
+          ctx.fillRect(x, y, lw, h) // 左
+          ctx.fillRect(x + w - lw, y, lw, h) // 右
+        }
       }
     }
     return c.toDataURL('image/jpeg', quality)
