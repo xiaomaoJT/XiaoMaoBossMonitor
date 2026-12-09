@@ -47,6 +47,27 @@ export function footOf(box) {
 }
 
 /**
+ * §5.224 出区外推：短暂丢失（misses>0）时用已平滑的 vx/vy 预测当前脚点。
+ * 只在轨迹已确认（hits>=3）时速度才有可信度；dt 与速度都限幅，避免单帧抖动
+ * 把脚点打飞。misses===0 一律用真实脚点，绝不外推。
+ */
+export function predictedFoot(tr, t) {
+  if (!tr || !tr.foot) return null
+  if (!tr.misses || tr.hits < 3) return tr.foot
+  const dt = Math.max(0, Math.min(MAX_PREDICT_SEC, (t - (tr.lastSeen || 0)) / 1000))
+  if (!dt) return tr.foot
+  return {
+    x: tr.foot.x + clamp(tr.vx || 0, -MAX_PREDICT_V, MAX_PREDICT_V) * dt,
+    y: tr.foot.y + clamp(tr.vy || 0, -MAX_PREDICT_V, MAX_PREDICT_V) * dt
+  }
+}
+
+/** §5.224 身份随事件走：轨迹消失后消费侧不再回已删除的 res.tracks 找人脸 */
+export function faceGid(tr) {
+  return tr && tr.face && tr.face.id ? tr.face.name : null
+}
+
+/**
  * §5.218 区域用途判据：标记了 `flowOnly` 的区域只给人员流向当「进出闸门」。
  *
  * 它仍然要产生 enter / exit 边沿，流向引擎靠这两类事件串链；但它不再产生
@@ -65,6 +86,8 @@ export class Tracker {
    * @param {number} [opts.maxMisses=12] 连续多少帧没匹配上才删除轨迹
    * @param {number} [opts.minHits=2] 连续命中多少帧才算「确认目标」
    * @param {number} [opts.historyMs=60000] 轨迹位置历史保留时长
+   * @param {number} [opts.exitPredictMisses=3] §5.224 短暂丢失仍做区域检查的帧数上限；
+   *        用 vx/vy 外推脚点，人刚出画就产 exit，不再等 12 帧轨迹消失
    */
   constructor(opts = {}) {
     this.iouThreshold = opts.iouThreshold ?? 0.2
@@ -73,6 +96,7 @@ export class Tracker {
     this.minHits = opts.minHits ?? 2
     this.historyMs = opts.historyMs ?? 60000
     this.historyMax = opts.historyMax ?? 180
+    this.exitPredictMisses = opts.exitPredictMisses ?? 3
 
     /** @type {Array} 活动轨迹 */
     this.tracks = []
@@ -416,9 +440,12 @@ export class Tracker {
       this.tracks = this.tracks.filter((tr) => tr.misses <= this.maxMisses)
     }
 
-    /* ---------- 5. 区域规则（进出 / 徘徊） ---------- */
+    /* ---------- 5. 区域规则（进出 / 徘徊） ----------
+     * §5.224 短暂丢失也检查：小区域 + 贴边视角下人一出区域往往紧接着出画，
+     * 若只在 misses===0 才检查，这段空档就没有事件，要等 12 帧轨迹消失才补。
+     * 外推脚点只在 hits>=3 的已确认轨迹上生效，误判风险可控。 */
     for (const tr of this.tracks) {
-      if (tr.misses === 0 && tr.hits >= this.minHits) this._zoneCheck(tr, t, events)
+      if (tr.hits >= this.minHits && tr.misses <= this.exitPredictMisses) this._zoneCheck(tr, t, events)
     }
 
     /* ---------- 6. 统计 ---------- */
@@ -559,6 +586,8 @@ export class Tracker {
           boxAt: tr.lastSeen || t,
           dwellMs,
           gone: true,
+          // §5.224 身份随事件走：这是最容易丢身份的一条路径
+          gid: faceGid(tr),
           // 走出的是「这一个人」；区域里还剩几个不影响这条事件的主体
           people: 1,
           // 虚拟区域（人员流向的「画面全区域」）：只产事件，不计入人员计数
@@ -577,9 +606,11 @@ export class Tracker {
 
   _zoneCheck(tr, t, events) {
     if (!this.zones.length) return
+    // §5.224 短暂丢失用外推脚点判进出；misses===0 时 predictedFoot 直接返回真实脚点
+    const foot = predictedFoot(tr, t) || tr.foot
     for (const zone of this.zones) {
       const rect = zone.rect
-      const inNow = rectHas(rect, tr.foot.x, tr.foot.y)
+      const inNow = rectHas(rect, foot.x, foot.y)
       let st = tr.zones[zone.id]
       if (!st) {
         st = { inside: false, since: 0, loitered: false, lastSeen: 0 }
@@ -603,6 +634,8 @@ export class Tracker {
             at: t,
             box: { ...tr.box },
             score: tr.score,
+            // §5.224 身份随事件走：消费侧不再回 res.tracks 找（轨迹消失时已被删）
+            gid: faceGid(tr),
             // 此刻该区域里有几个人（含刚踏入的这一个）：事件文案「有 N 人走入 …」
             people: Math.max(1, this._insideCount(zone.id)),
             // 虚拟区域（人员流向的「画面全区域」）：只产事件，不计入人员计数
@@ -633,6 +666,8 @@ export class Tracker {
             at: t,
             box: { ...tr.box },
             dwellMs,
+            // §5.224 身份随事件走；外推出的 exit 非 gone，不标 stale
+            gid: faceGid(tr),
             // 走出的是「这一个人」
             people: 1,
             virtual: !!zone.virtual,

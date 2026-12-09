@@ -238,6 +238,15 @@ export function useAiExtras(options) {
    * 确认键必须按人（同一个人多条样本，按样本 id 计数永远数不满）。
    */
   const faceConfirmAt = new Map()
+  /**
+   * §5.224 最后可见帧缓存：trackId -> { shot, fullShot, box, at, gid }。
+   * 小区域 + 贴边视角下，人走出区域往往紧接着出画；exit 事件可能拖到轨迹
+   * 消失才产（那时当前帧已经没人）。这里在「人还在区域内」时按节流抓一份，
+   * exit 时用它，保证节点图里拍得到人，而不是空画面 + 虚线旧框。
+   */
+  const flowShotCache = new Map()
+  const FLOW_SHOT_INTERVAL_MS = 300
+  const FLOW_SHOT_TTL_MS = 5000
   /** §5.176 统计采样（60 秒）独立计时器；落库另按 countLogSlot 分槽 */
   let lastCountStatAt = 0
   /** §5.176 已落库的槽位 key；localStorage 判重，刷新不重置 */
@@ -384,6 +393,31 @@ export function useAiExtras(options) {
      * 「区域规则」里把「走出区域」打开，流向检测同样照常工作。 */
     const zoneEvents = []
     const flowsOn = getFlowEngine().hasActiveFlows()
+
+    /* ---------- 1.5 §5.224 最后可见帧缓存 ----------
+     * 只在流向开着、且人确实在区域里时抓：区域小、人少，300ms 一张的开销可控。
+     * 抓到的是「人还在区域内」的画面，正是 exit 节点图想要的；等事件触发再抓，
+     * 小区域 + 贴边视角下人早就出画了。
+     */
+    if (flowsOn) {
+      for (const tr of res.tracks) {
+        if (tr.misses !== 0 || tr.hits < tracker.minHits) continue
+        if (!Object.keys(tr.zones || {}).some((k) => tr.zones[k].inside)) continue
+        const last = flowShotCache.get(tr.id)
+        if (last && now - last.at < FLOW_SHOT_INTERVAL_MS) continue
+        flowShotCache.set(tr.id, {
+          shot: safeThumb(frame.canvas, tr.box),
+          fullShot: frameShotWithFace(frame.canvas, tr.box),
+          box: { ...tr.box },
+          at: now,
+          gid: tr.face && tr.face.id ? tr.face.name : null
+        })
+      }
+      for (const [id, v] of flowShotCache) {
+        if (now - v.at > FLOW_SHOT_TTL_MS) flowShotCache.delete(id)
+      }
+    }
+
     for (const evt of res.events) {
       const isLoiter = evt.kind === 'loiter'
       const isEnter = evt.kind === 'enter'
@@ -401,6 +435,12 @@ export function useAiExtras(options) {
         at: evt.at,
         box: evt.box,
         dwellMs: evt.dwellMs || 0,
+        // §5.221/§5.224 这些字段必须原样带进流向引擎：
+        //   boxStale/boxAt 决定抓拍是否当「当前位置」画；gid 让人出画后仍能配对。
+        // 之前这里漏传，前端 stale 分支成了死代码（后端 analyzer 直传原始事件没这问题）。
+        boxStale: !!evt.boxStale,
+        boxAt: evt.boxAt || 0,
+        gid: evt.gid || null,
         text: zoneText(evt, cam.name),
         source: 'zone'
       }
@@ -467,29 +507,37 @@ export function useAiExtras(options) {
       for (const evt of zoneEvents) {
         if (evt.type !== 'exit' && evt.type !== 'enter') continue
         const tr = res.tracks.find((t) => t.id === evt.trackId)
-        const gid = tr && tr.face && tr.face.id ? tr.face.name : null // 已知人=归组名；陌生人(face.id=0)=null
+        /*
+         * §5.224 身份优先取事件里带的：轨迹消失型出场时 tr 已从 res.tracks 删除，
+         * 回查只会得到 null，人脸档流向因此整条断链。只有事件没带身份时才回查。
+         */
+        const gid = evt.gid || (tr && tr.face && tr.face.id ? tr.face.name : null)
         /*
          * §5.221 轨迹消失型出场的 evt.box 是最后已知位置，不是当前帧位置。
          * 若此刻已有同一身份的新轨迹，就改用新框；否则缩略图留空，整帧图把旧框画成
          * 橙色虚线（最后已知位置），不再冒充当前人体框。
+         *
+         * §5.224 再加一层「最后可见帧」：小区域 + 贴边视角下，人走出区域往往紧接着
+         * 出画，等 exit 事件（尤其轨迹消失型）才抓当前帧，画面里早没人了。只要缓存里
+         * 有他在区域内的最后一张清晰图，就优先用它；没有才回落当前帧 + 虚线兜底。
          */
         const freshBox = evt.boxStale
           ? ((res.tracks.find((t) => gid && t.face && t.face.name === gid && t.misses === 0) || {}).box || null)
           : evt.box
+        const cached = flowShotCache.get(evt.trackId)
+        const useCached = !!cached && (evt.type === 'exit') &&
+          (evt.boxStale ? !freshBox : true) && (now - cached.at <= FLOW_SHOT_TTL_MS)
         const shotBox = freshBox || (evt.boxStale ? null : evt.box)
-        const shot = safeThumb(frame.canvas, shotBox)
-        /*
-         * 整帧原图（与 shot 同帧一起抓）：详情页「流向轨迹」的每个节点都要能看原图
-         * —— 只存人形小图的话，用户想看清「是谁在什么画面里走过的」还得回去翻主图。
-         * 采集时机同样是唯一的：此刻 canvas 就是事发那一帧；走完全程再补拍早换了画面。
-         */
-        const fullShot = frameShotWithFace(frame.canvas, freshBox || evt.box, {
-          stale: !!evt.boxStale && !freshBox
-        })
+        const shot = (useCached && cached.shot) ? cached.shot : safeThumb(frame.canvas, shotBox)
+        const fullShot = (useCached && cached.fullShot) ? cached.fullShot : frameShotWithFace(
+          frame.canvas, freshBox || evt.box, { stale: !!evt.boxStale && !freshBox }
+        )
         const at = evt.at || now
         if (evt.type === 'exit') {
           // 出场：记一条 departure（窗口内等待对应入场配对）
           engine.recordDeparture({ cam: cam.id, zone: evt.zoneId, gid, name: gid, at, shot, fullShot, box: evt.box })
+          // §5.224 这张缓存就是为这次 exit 留的，用掉即清，避免影响同 trackId 的后续事件
+          flowShotCache.delete(evt.trackId)
         } else {
           // 入场：尝试推进 / 完成链路，成功走完一路则上抛 flow 事件
           const r = engine.recordArrival({ cam: cam.id, zone: evt.zoneId, gid, name: gid, at, shot, fullShot, box: evt.box })
