@@ -371,6 +371,113 @@
 }
 
 /* ---------- 已圈定区域 ---------- */
+/* §5.236 按通道分组 + 一次性画面快照（划线不变不重取图） */
+.sd-scope .zone-groups{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+.sd-scope .zone-group{
+  padding: 10px;
+  border: 1px solid var(--line, rgba(34, 211, 238, 0.24));
+  border-radius: 10px;
+  background: var(--panel-soft, rgba(255, 255, 255, 0.03));
+}
+.sd-scope .zone-group-head{
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.sd-scope .zone-group-meta{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 140px;
+  min-width: 120px;
+}
+.sd-scope .zone-group-meta .zone-cam{
+  max-width: none;
+  font-size: 13px;
+  color: var(--text, #dbe7ee);
+}
+.sd-scope .zone-preview{
+  flex: 0 0 248px;
+  width: 248px;
+  max-width: 100%;
+}
+.sd-scope .zone-preview-head{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--text-dim-2, #8a9aa5);
+}
+.sd-scope .zone-preview-refresh{ padding: 2px 6px; font-size: 11px; }
+.sd-scope .zone-preview-frame{
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line, rgba(34, 211, 238, 0.24));
+  border-radius: 6px;
+  overflow: hidden;
+  background: #071119;
+}
+.sd-scope .zone-preview-img{
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.sd-scope .zone-preview-empty{
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  text-align: center;
+  font-size: 11px;
+  color: #cbd5e1;
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.02) 0 8px, rgba(255,255,255,.05) 8px 16px);
+}
+.sd-scope .zone-preview-canvas{
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.sd-scope .zone-preview-legend{
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--text-dim-2, #8a9aa5);
+}
+.sd-scope .zone-legend-dot{
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 3px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.sd-scope .zone-legend-dot.zone{ background: rgba(34, 211, 238, 0.85); }
+.sd-scope .zone-legend-dot.edge{ background: #ffd48a; }
+.sd-scope .zone-legend-dot.flow{ background: #94a3b8; }
+.sd-scope .zone-row.active{
+  outline: 1px solid rgba(250, 204, 21, 0.7);
+  outline-offset: 2px;
+  border-radius: 4px;
+  background: rgba(250, 204, 21, 0.06);
+}
+.sd-scope .zone-edges.active{ border-left-color: rgba(250, 204, 21, 0.9); }
+
 .sd-scope .zone-list{
   display: flex;
   flex-direction: column;

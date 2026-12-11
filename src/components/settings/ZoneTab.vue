@@ -106,7 +106,7 @@
     <div class="opt col">
       <span>
         <strong>已圈定区域（{{ zoneRows.length }}）</strong>
-        <em>在画面上点「更多操作 → 进出 / 徘徊区域」，拖拽即可新增；这里可以改名和逐项开关</em>
+        <em>在画面上点「更多操作 → 进出 / 徘徊区域」，拖拽即可新增；这里按通道看一张画面快照，改名 / 开关不会重取图</em>
       </span>
       <p class="hint tight">
         通道级「走入/走」总闸在各路画面的「更多操作 → 走入/走」里 —— 关掉它即整路不再捕获进出事件（这里的「进出」是逐区域细调）。
@@ -114,9 +114,36 @@
         「仅流向」区域仍会产生进出供人员流向配对，但不再上报走入 / 走出 / 徘徊，也不计入人员计数与驻留统计。
         四边默认按画面方位叫「上边 / 下边 / 左边 / 右边」，可在「四边」里改成业务名（如「西门」）；推送文案会写成「从「西门」走入」。
       </p>
-      <div class="zone-list" v-if="zoneRows.length">
-        <template v-for="r in zoneRows" :key="r.camId + ':' + r.zone.id">
-        <div class="zone-row">
+      <div class="zone-groups" v-if="zoneRows.length">
+        <section class="zone-group" v-for="g in zoneGroups" :key="g.camId">
+          <div class="zone-group-head">
+            <div class="zone-group-meta">
+              <span class="zone-cam" :title="g.camName">{{ g.camName }}</span>
+              <span class="hint tight">划线不变就沿用这张快照，不会自动刷新画面</span>
+            </div>
+            <ZonePreview
+              :cam-id="g.camId"
+              :zones="zonesOfGroup(g)"
+              :active-zone-id="activeZoneId"
+              :src="snapshotOf(g.camId).src"
+              :frame-at="snapshotOf(g.camId).frameAt"
+              :loading="snapshotOf(g.camId).loading"
+              :error="snapshotOf(g.camId).error"
+              @pick="onPreviewPick"
+              @refresh="loadFrame($event, true)"
+            />
+          </div>
+          <div class="zone-list">
+        <template v-for="r in g.rows" :key="rowKey(r)">
+        <div
+          class="zone-row"
+          :class="{ active: activeZoneId === rowKey(r) }"
+          :ref="el => bindRowRef(el, r)"
+          @mouseenter="setActive(r)"
+          @mouseleave="clearActive(r)"
+          @focusin="setActive(r)"
+          @focusout="clearActive(r)"
+        >
           <span class="zone-cam" :title="r.camName">{{ r.camName }}</span>
           <input
             class="field mini zone-name"
@@ -186,7 +213,7 @@
           </button>
           <button class="mini-btn danger" title="删除该区域" @click="zoneRemove(r.camId, r.zone.id)">删除</button>
         </div>
-        <div class="zone-edges" v-if="isEdgeExpanded(r)">
+        <div class="zone-edges" :class="{ active: activeZoneId === rowKey(r) }" v-if="isEdgeExpanded(r)">
           <div class="edge-row" v-for="e in EDGE_LABELS" :key="r.camId + ':' + r.zone.id + ':' + e.key">
             <span class="edge-key">{{ e.label }}</span>
             <input
@@ -216,6 +243,8 @@
           </div>
         </div>
         </template>
+          </div>
+        </section>
       </div>
       <p class="hint tight" v-else>还没有圈定任何区域。区域规则加上去之后，进入 / 离开 / 徘徊才会有事件。</p>
     </div>
@@ -225,15 +254,20 @@
 </template>
 
 <script setup>
-import { inject, reactive } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { isFlowOnlyZone, EDGE_KEYS, EDGE_FALLBACK } from '../../composables/useTracker'
+import { zoneRectSignature, zoneRowKey } from '../../composables/zonePreview.js'
+import ZonePreview from './ZonePreview.vue'
 
 /* §5.232 四边：把几何 key 映射成「上边/下边/左边/右边」标签；显示名空时回落同一个词 */
 const EDGE_LABELS = EDGE_KEYS.map((key) => ({ key, label: key === 'top' ? '上边' : key === 'bottom' ? '下边' : key === 'left' ? '左边' : '右边', fallback: EDGE_FALLBACK[key] }))
 const edgeExpanded = reactive({})
 const edgeKey = (r) => r.camId + ':' + r.zone.id
 function isEdgeExpanded(r) { return !!edgeExpanded[edgeKey(r)] }
-function toggleEdges(r) { edgeExpanded[edgeKey(r)] = !edgeExpanded[edgeKey(r)] }
+function toggleEdges(r) {
+  edgeExpanded[edgeKey(r)] = !edgeExpanded[edgeKey(r)]
+  if (edgeExpanded[edgeKey(r)]) setActive(r)
+}
 /** 取边的配置对象；老区域（normalize 之前）临时回落到缺省对象，保证 UI 不崩 */
 function edgeCfg(zone, key) {
   const e = zone.edges && zone.edges[key]
@@ -255,8 +289,123 @@ function toggleEdgePush(r, key, field) {
 
 /* 设置抽屉上下文（父级 SettingsDrawer 用 provide('sd', …) 暴露全部状态 / 函数 / emit / props） */
 const sd = inject('sd')
-const { OPT_LOITER_RADIUS, SelectField, countIntervalChoices, countIntervalPicked, emit, opts, props, zoneAnyOn, zoneRemove, zoneRows, zoneUpdate } = sd
+const { OPT_LOITER_RADIUS, SelectField, backendBase, countIntervalChoices, countIntervalPicked, emit, opts, props, zoneAnyOn, zoneRemove, zoneRows, zoneUpdate } = sd
 const { cameras, options, hiddenIds, layouts, layoutKey, native, events, openTab, tempSilent } = props
+
+/* ---------- §5.236 已圈定区域：按通道分组 + 一次性画面快照 ---------- */
+const EMPTY_SNAP = Object.freeze({ src: '', frameAt: 0, loading: false, error: '' })
+const snapshots = reactive({})
+const sigByCam = reactive({})
+const fetchSeq = Object.create(null)
+const objectUrls = new Map()
+const rowRefs = new Map()
+const activeZoneId = ref('')
+
+function rowKey(r) { return zoneRowKey(r.camId, r.zone.id) }
+function zonesOfGroup(g) { return g.rows.map((r) => r.zone) }
+function snapshotOf(camId) { return snapshots[camId] || EMPTY_SNAP }
+function ensureSnap(camId) {
+  if (!snapshots[camId]) snapshots[camId] = { ...EMPTY_SNAP }
+  return snapshots[camId]
+}
+
+const zoneGroups = computed(() => {
+  const groups = new Map()
+  for (const r of zoneRows.value || []) {
+    const id = r.camId || ''
+    if (!groups.has(id)) groups.set(id, { camId: id, camName: r.camName || '未命名通道', rows: [] })
+    groups.get(id).rows.push(r)
+  }
+  return Array.from(groups.values())
+})
+
+function setActive(r) { activeZoneId.value = rowKey(r) }
+function clearActive(r) { if (activeZoneId.value === rowKey(r)) activeZoneId.value = '' }
+function bindRowRef(el, r) {
+  const key = rowKey(r)
+  if (el) rowRefs.set(key, el)
+  else rowRefs.delete(key)
+}
+async function onPreviewPick({ camId, id }) {
+  const key = zoneRowKey(String(camId || ''), id)
+  activeZoneId.value = key
+  await nextTick()
+  const el = rowRefs.get(key)
+  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
+
+/**
+ * 取一张画面快照。只在两种情况发生：
+ *   ① zone.rect 变了（划线变化）；② 用户手动点「刷新画面」。
+ * 改名、切推送开关、hover 联动都不会走到这里，更不会开定时器轮询。
+ */
+async function loadFrame(camId, force = false) {
+  const st = ensureSnap(camId)
+  const base = typeof backendBase === 'function' ? backendBase() : ''
+  if (!base) {
+    Object.assign(st, { src: '', loading: false, error: '未启用后端检测服务，无法取画面快照' })
+    return
+  }
+  const seq = (fetchSeq[camId] || 0) + 1
+  fetchSeq[camId] = seq
+  Object.assign(st, { loading: true, error: '' })
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 8000)
+  try {
+    const res = await fetch(`${base}/api/cam-frame?id=${encodeURIComponent(camId)}`, {
+      cache: 'no-store',
+      signal: ctrl.signal
+    })
+    if (!res.ok) throw new Error(res.status === 404 ? '该通道未在后端拉流' : `取帧失败 HTTP ${res.status}`)
+    const blob = await res.blob()
+    if (seq !== fetchSeq[camId]) return
+    const url = URL.createObjectURL(blob)
+    const old = objectUrls.get(camId)
+    if (old) URL.revokeObjectURL(old)
+    objectUrls.set(camId, url)
+    const at = Number(res.headers.get('X-Frame-At') || 0)
+    const unchanged = Number(res.headers.get('X-Frame-Unchanged-Ms') || 0)
+    Object.assign(st, {
+      src: url,
+      frameAt: at,
+      loading: false,
+      error: unchanged >= 5000 ? `快照停滞 ${Math.round(unchanged / 1000)}s（仅作区域示意）` : ''
+    })
+  } catch (e) {
+    if (seq !== fetchSeq[camId]) return
+    Object.assign(st, { loading: false, error: e && e.name === 'AbortError' ? '取帧超时' : (e?.message || '取帧失败') })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/* 只盯 rect 签名：签名不变时，哪怕行数据对象每次重算，也不会重新取图 */
+watch(
+  () => zoneGroups.value.map((g) => `${g.camId}#${zoneRectSignature(zonesOfGroup(g))}`).join('\u0001'),
+  () => {
+    const live = new Set(zoneGroups.value.map((g) => g.camId))
+    for (const id of Object.keys(sigByCam)) {
+      if (live.has(id)) continue
+      delete sigByCam[id]
+      delete snapshots[id]
+      const old = objectUrls.get(id)
+      if (old) URL.revokeObjectURL(old)
+      objectUrls.delete(id)
+    }
+    for (const g of zoneGroups.value) {
+      const sig = zoneRectSignature(zonesOfGroup(g))
+      if (sigByCam[g.camId] === sig) continue
+      sigByCam[g.camId] = sig
+      loadFrame(g.camId)
+    }
+  },
+  { immediate: true }
+)
+
+onBeforeUnmount(() => {
+  for (const url of objectUrls.values()) URL.revokeObjectURL(url)
+  objectUrls.clear()
+})
 
 /** 仅流向是「用途」开关：开启时强制保住流向物理前提（进出），其余三项执行层自动忽略 */
 function toggleFlowOnly(r) {

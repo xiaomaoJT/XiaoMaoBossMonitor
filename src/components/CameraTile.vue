@@ -412,6 +412,7 @@ import { ensureJessibuca, isJessibucaReady } from '../composables/useJessibuca'
 import { compareFrames, sensitivityToThreshold } from '../composables/useMotion'
 import { aiState, detectPersons, loadModel, loadPersonModel, setGpuPref } from '../composables/useAiDetector'
 import { activeDetects, activeFeatures, camExtOn, motionOn, useAiExtras } from '../composables/useAiExtras'
+import { edgeMidpoints } from '../composables/zonePreview.js'
 import { PUSH_CHANNEL_KEYS, channelUsable, countText } from '../config/defaults.js'
 
 const props = defineProps({
@@ -1715,14 +1716,9 @@ function drawOverlay() {
     ctx.fillText(label, z.rect.x * w + 5 * dpr, ly + 11 * dpr)
     // §5.232 四边中点画边名：只在用户自定义了名字时画，避免默认「上边/下边」糊满画面
     if (z.edges && typeof z.edges === 'object') {
-      const rx = z.rect.x * w, ry = z.rect.y * h, rw = z.rect.w * w, rh = z.rect.h * h
       ctx.font = `${Math.round(10 * dpr)}px -apple-system, "PingFang SC", sans-serif`
-      const mids = [
-        { e: 'top', x: rx + rw / 2, y: ry },
-        { e: 'bottom', x: rx + rw / 2, y: ry + rh },
-        { e: 'left', x: rx, y: ry + rh / 2 },
-        { e: 'right', x: rx + rw, y: ry + rh / 2 }
-      ]
+      // §5.236 与区域设置页快照共用同一份四边中点，避免两边边名位置漂移
+      const mids = edgeMidpoints(z.rect, w, h)
       for (const m of mids) {
         const cfg = z.edges[m.e]
         const name = cfg && typeof cfg.name === 'string' ? cfg.name.trim() : ''
