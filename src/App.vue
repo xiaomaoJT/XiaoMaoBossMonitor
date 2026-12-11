@@ -2388,6 +2388,16 @@ function onZoneAdd({ id, rect }) {
       rect: { ...rect },
       /** 上报走入 / 走出 */
       enterExit: true,
+      /** §5.231 逐区域进/出推送细调（缺省开） */
+      enterPush: true,
+      exitPush: true,
+      /** §5.232 四边命名 / 边级推送：四条边缺省空名 + 开关全开 */
+      edges: {
+        top: { name: '', enterPush: true, exitPush: true },
+        bottom: { name: '', enterPush: true, exitPush: true },
+        left: { name: '', enterPush: true, exitPush: true },
+        right: { name: '', enterPush: true, exitPush: true }
+      },
       /** 开启徘徊检测 */
       loiter: true,
       /** 徘徊判定参数：直接套用全局设置里那一套，避免每个区域都要单独调 */

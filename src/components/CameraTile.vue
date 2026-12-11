@@ -1713,6 +1713,27 @@ function drawOverlay() {
     ctx.fillRect(z.rect.x * w, ly, tw + 10 * dpr, 15 * dpr)
     ctx.fillStyle = '#a9edff'
     ctx.fillText(label, z.rect.x * w + 5 * dpr, ly + 11 * dpr)
+    // §5.232 四边中点画边名：只在用户自定义了名字时画，避免默认「上边/下边」糊满画面
+    if (z.edges && typeof z.edges === 'object') {
+      const rx = z.rect.x * w, ry = z.rect.y * h, rw = z.rect.w * w, rh = z.rect.h * h
+      ctx.font = `${Math.round(10 * dpr)}px -apple-system, "PingFang SC", sans-serif`
+      const mids = [
+        { e: 'top', x: rx + rw / 2, y: ry },
+        { e: 'bottom', x: rx + rw / 2, y: ry + rh },
+        { e: 'left', x: rx, y: ry + rh / 2 },
+        { e: 'right', x: rx + rw, y: ry + rh / 2 }
+      ]
+      for (const m of mids) {
+        const cfg = z.edges[m.e]
+        const name = cfg && typeof cfg.name === 'string' ? cfg.name.trim() : ''
+        if (!name) continue
+        const ew = ctx.measureText(name).width
+        ctx.fillStyle = 'rgba(6, 30, 38, 0.82)'
+        ctx.fillRect(m.x - ew / 2 - 4 * dpr, m.y - 8 * dpr, ew + 8 * dpr, 14 * dpr)
+        ctx.fillStyle = '#ffd48a'
+        ctx.fillText(name, m.x - ew / 2, m.y + 2 * dpr)
+      }
+    }
   })
 
   /* ---------- 人脸框（识别到的人带上名字） ---------- */

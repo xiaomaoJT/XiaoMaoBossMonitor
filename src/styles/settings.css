@@ -386,6 +386,32 @@
   flex-wrap: wrap;
 }
 
+/* §5.232 四边命名 / 逐边推送：每个区域行下方展开的四条边 */
+.sd-scope .zone-edges{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 8px 88px;
+  padding: 6px 8px;
+  border-left: 2px solid var(--line, rgba(34, 211, 238, 0.4));
+  background: var(--panel-soft, rgba(255, 255, 255, 0.03));
+  border-radius: 4px;
+}
+.sd-scope .edge-row{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sd-scope .edge-key{
+  flex: 0 0 40px;
+  font-size: 12px;
+  color: var(--text-dim, #8a9aa5);
+}
+.sd-scope .edge-name{
+  flex: 1 1 120px;
+  min-width: 90px;
+}
+
 .sd-scope .zone-cam{
   flex: 0 0 auto;
   max-width: 82px;

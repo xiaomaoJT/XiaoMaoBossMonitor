@@ -46,6 +46,59 @@ export function footOf(box) {
   return { x: box.x + box.w / 2, y: box.y + box.h }
 }
 
+/* ============ §5.232 区域四边命名与判边 ============
+ * 区域是轴对齐矩形 {x,y,w,h}，四条边天然存在。几何 key 固定，业务名由用户自定义
+ * （存在 zone.edges[edge].name，空则回落 EDGE_FALLBACK）。判边只在 enter/exit 边沿
+ * 那一帧调用一次（O(4) 线段相交），不逐帧算、不新增模型，零推理开销。 */
+export const EDGE_KEYS = ['top', 'bottom', 'left', 'right']
+export const EDGE_FALLBACK = { top: '上边', bottom: '下边', left: '左边', right: '右边' }
+/** 取边的显示名：自定义名优先，空回落几何方位名 */
+export function edgeNameOf(zone, edge) {
+  const custom = zone && zone.edges && zone.edges[edge] && zone.edges[edge].name
+  return (typeof custom === 'string' && custom.trim()) ? custom.trim() : (EDGE_FALLBACK[edge] || '边')
+}
+
+/**
+ * 判边：取「跨界前脚点 → 当前脚点」线段，与矩形四边求交，交点落在哪条边归哪条边。
+ * enter 时从历史倒查最后一个区外点，exit 时倒查最后一个区内点；无有效线段返回 null
+ * （调用方标 edgeStale=true，如轨迹消失型出场）。
+ * @returns {{edge:'top'|'bottom'|'left'|'right'}|null}
+ */
+export function crossingEdge(rect, history, foot, entering) {
+  if (!rect || !foot || !Array.isArray(history) || history.length < 2) return null
+  const prev = (() => {
+    for (let i = history.length - 1; i >= 0; i--) {
+      const p = history[i]
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue
+      // enter 找区外点（inside!==true），exit 找区内点（inside!==false）
+      if (rectHas(rect, p.x, p.y) !== entering) return p
+    }
+    return null
+  })()
+  if (!prev) return null
+  const L = rect.x, R = rect.x + rect.w, T = rect.y, B = rect.y + rect.h
+  const sides = [
+    { edge: 'top', ax: L, ay: T, bx: R, by: T },
+    { edge: 'bottom', ax: L, ay: B, bx: R, by: B },
+    { edge: 'left', ax: L, ay: T, bx: L, by: B },
+    { edge: 'right', ax: R, ay: T, bx: R, by: B }
+  ]
+  const cross = (ax, ay, bx, by) => ax * by - ay * bx
+  const rx = foot.x - prev.x, ry = foot.y - prev.y
+  let best = null
+  for (const s of sides) {
+    const sx = s.bx - s.ax, sy = s.by - s.ay
+    const denom = cross(rx, ry, sx, sy)
+    if (Math.abs(denom) < 1e-12) continue // 平行：贴边走，不算穿越
+    const qx = s.ax - prev.x, qy = s.ay - prev.y
+    const t = cross(qx, qy, sx, sy) / denom
+    const u = cross(qx, qy, rx, ry) / denom
+    if (t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9) continue
+    if (!best || t < best.t) best = { edge: s.edge, t }
+  }
+  return best ? { edge: best.edge } : null
+}
+
 /**
  * §5.224 出区外推：短暂丢失（misses>0）时用已平滑的 vx/vy 预测当前脚点。
  * 只在轨迹已确认（hits>=3）时速度才有可信度；dt 与速度都限幅，避免单帧抖动
@@ -593,7 +646,11 @@ export class Tracker {
           // 虚拟区域（人员流向的「画面全区域」）：只产事件，不计入人员计数
           virtual: !!zone.virtual,
           // §5.218 仅流向区域：事件只喂流向引擎，不作为区域事件 / 计数
-          flowOnly: isFlowOnlyZone(zone)
+          flowOnly: isFlowOnlyZone(zone),
+          // §5.232 轨迹消失型出场没有真实跨界脚点，边判不出 → 如实标 stale，文案说方向不确定
+          edge: null,
+          edgeName: '',
+          edgeStale: true
         })
         if (this._countsFor(zone)) {
           const zs = this.zoneStats[key] || (this.zoneStats[key] = { totalIn: 0, totalOut: 0 })
@@ -626,6 +683,8 @@ export class Tracker {
         // §5.189 独立于 enter 事件 / totalIn：只要真实计数区域就记驻留质量
         this._qualityEnter(zone, tr, t)
         if (zone.enterExit !== false) {
+          // §5.232 判边：跨界前脚点→当前脚点线段与矩形四边求交；判不出标 stale
+          const cr = crossingEdge(rect, tr.history, foot, true)
           events.push({
             kind: 'enter',
             zoneId: zone.id,
@@ -641,7 +700,11 @@ export class Tracker {
             // 虚拟区域（人员流向的「画面全区域」）：只产事件，不计入人员计数
             virtual: !!zone.virtual,
             // §5.218 仅流向区域：事件只喂流向引擎，不作为区域事件 / 计数
-            flowOnly: isFlowOnlyZone(zone)
+            flowOnly: isFlowOnlyZone(zone),
+            // §5.232 四边：edge=几何 key、edgeName=显示名；判不出边则 edgeStale
+            edge: cr ? cr.edge : null,
+            edgeName: cr ? edgeNameOf(zone, cr.edge) : '',
+            edgeStale: !cr
           })
           if (this._countsFor(zone)) {
             const zs = this.zoneStats[zone.id] || (this.zoneStats[zone.id] = { totalIn: 0, totalOut: 0 })
@@ -658,6 +721,7 @@ export class Tracker {
         // 只是贴着边界抖动了一下（停留很短）就不算一次离开
         const minMs = Math.max(0, Number(zone.minDwellMs) || 600)
         if (zone.enterExit !== false && dwellMs >= minMs) {
+          const cr = crossingEdge(rect, tr.history, foot, false)
           events.push({
             kind: 'exit',
             zoneId: zone.id,
@@ -672,7 +736,11 @@ export class Tracker {
             people: 1,
             virtual: !!zone.virtual,
             // §5.218 仅流向区域：事件只喂流向引擎，不作为区域事件 / 计数
-            flowOnly: isFlowOnlyZone(zone)
+            flowOnly: isFlowOnlyZone(zone),
+            // §5.232 四边：判边同样用跨界前脚点；判不出标 stale（含外推出场）
+            edge: cr ? cr.edge : null,
+            edgeName: cr ? edgeNameOf(zone, cr.edge) : '',
+            edgeStale: !cr
           })
           if (this._countsFor(zone)) {
             const zs = this.zoneStats[zone.id] || (this.zoneStats[zone.id] = { totalIn: 0, totalOut: 0 })

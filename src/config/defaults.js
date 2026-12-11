@@ -1774,7 +1774,7 @@ export const BRAND = {
    *    三处不一致时 `npm ci` 会告警、桌面端「关于」与包内版本会对不上。
    *    规则见根目录 CHANGELOG.md（语义化版本：加功能 +0.1.0，修 bug +0.0.1）。
    */
-  version: '1.9.26'
+  version: '1.9.27'
 }
 
 export const STORAGE_KEY = 'monitor-wall-config-v1'
@@ -2366,6 +2366,19 @@ export function normalizeCameraChannels(cam) {
     if (!z || typeof z !== 'object') continue
     if (z.enterPush === undefined) z.enterPush = true
     if (z.exitPush === undefined) z.exitPush = true
+    // §5.232 四边命名 / 边级推送：老存档没有 edges → 补四条空名 + 开关全开（行为不变）。
+    // only undefined 补，不覆盖用户自定义名与显式关掉的 false。
+    if (!z.edges || typeof z.edges !== 'object' || Array.isArray(z.edges)) z.edges = {}
+    for (const k of ['top', 'bottom', 'left', 'right']) {
+      const e = z.edges[k]
+      if (!e || typeof e !== 'object' || Array.isArray(e)) {
+        z.edges[k] = { name: '', enterPush: true, exitPush: true }
+      } else {
+        if (typeof e.name !== 'string') e.name = ''
+        if (e.enterPush === undefined) e.enterPush = true
+        if (e.exitPush === undefined) e.exitPush = true
+      }
+    }
   }
   // 附加能力（人脸 / 姿态 / 区域）也是后加的字段，老存档里没有 → 默认全部参与
   const ext = cam.aiExt && typeof cam.aiExt === 'object' ? cam.aiExt : {}

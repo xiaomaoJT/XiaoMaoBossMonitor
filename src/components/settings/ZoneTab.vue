@@ -110,8 +110,9 @@
       </span>
       <p class="hint tight">
         通道级「走入/走」总闸在各路画面的「更多操作 → 走入/走」里 —— 关掉它即整路不再捕获进出事件（这里的「进出」是逐区域细调）。
-        推送分两级：上方「走入区域 / 走出区域」是全局总闸；每行「走入推 / 走出推」是逐区域细调，只有两级都开才会推 —— 可实现某区域只报走入、另一区域只报走出。关掉细调只停提醒，人次统计照常。
+        推送分三级：上方「走入区域 / 走出区域」是全局总闸；每行「走入推 / 走出推」是逐区域细调；点「四边」展开后每条边还能单独关某方向的推送 —— 三级都开才会推。关掉细调只停提醒，人次统计照常。
         「仅流向」区域仍会产生进出供人员流向配对，但不再上报走入 / 走出 / 徘徊，也不计入人员计数与驻留统计。
+        四边默认按画面方位叫「上边 / 下边 / 左边 / 右边」，可在「四边」里改成业务名（如「西门」）；推送文案会写成「从「西门」走入」。
       </p>
       <div class="zone-list" v-if="zoneRows.length">
         <div class="zone-row" v-for="r in zoneRows" :key="r.camId + ':' + r.zone.id">
@@ -168,6 +169,14 @@
           </button>
           <button
             class="tag"
+            :class="{ on: isEdgeExpanded(r) }"
+            title="展开 / 收起这条区域的四边命名与逐边推送开关"
+            @click="toggleEdges(r)"
+          >
+            四边
+          </button>
+          <button
+            class="tag"
             :class="{ on: isFlowOnlyZone(r.zone) }"
             title="仅给人员流向当进出闸门：不产生区域事件、不计数；仍必须开启进出"
             @click="toggleFlowOnly(r)"
@@ -175,6 +184,35 @@
             仅流向
           </button>
           <button class="mini-btn danger" title="删除该区域" @click="zoneRemove(r.camId, r.zone.id)">删除</button>
+        </div>
+        <div class="zone-edges" v-if="isEdgeExpanded(r)">
+          <div class="edge-row" v-for="e in EDGE_LABELS" :key="r.camId + ':' + r.zone.id + ':' + e.key">
+            <span class="edge-key">{{ e.label }}</span>
+            <input
+              class="field mini edge-name"
+              :value="edgeCfg(r.zone, e.key).name || ''"
+              :placeholder="e.fallback"
+              @change="setEdgeName(r, e.key, $event.target.value)"
+            />
+            <button
+              class="tag"
+              :class="{ on: edgeCfg(r.zone, e.key).enterPush !== false }"
+              :disabled="r.zone.enterExit === false || isFlowOnlyZone(r.zone)"
+              title="这条边的走入提醒；三级都开才推。关掉只停提醒，计数照常"
+              @click="toggleEdgePush(r, e.key, 'enterPush')"
+            >
+              走入推
+            </button>
+            <button
+              class="tag"
+              :class="{ on: edgeCfg(r.zone, e.key).exitPush !== false }"
+              :disabled="r.zone.enterExit === false || isFlowOnlyZone(r.zone)"
+              title="这条边的走出提醒；三级都开才推。关掉只停提醒，计数照常"
+              @click="toggleEdgePush(r, e.key, 'exitPush')"
+            >
+              走出推
+            </button>
+          </div>
         </div>
       </div>
       <p class="hint tight" v-else>还没有圈定任何区域。区域规则加上去之后，进入 / 离开 / 徘徊才会有事件。</p>
@@ -185,8 +223,33 @@
 </template>
 
 <script setup>
-import { inject } from 'vue'
-import { isFlowOnlyZone } from '../../composables/useTracker'
+import { inject, reactive } from 'vue'
+import { isFlowOnlyZone, EDGE_KEYS, EDGE_FALLBACK } from '../../composables/useTracker'
+
+/* §5.232 四边：把几何 key 映射成「上边/下边/左边/右边」标签；显示名空时回落同一个词 */
+const EDGE_LABELS = EDGE_KEYS.map((key) => ({ key, label: key === 'top' ? '上边' : key === 'bottom' ? '下边' : key === 'left' ? '左边' : '右边', fallback: EDGE_FALLBACK[key] }))
+const edgeExpanded = reactive({})
+const edgeKey = (r) => r.camId + ':' + r.zone.id
+function isEdgeExpanded(r) { return !!edgeExpanded[edgeKey(r)] }
+function toggleEdges(r) { edgeExpanded[edgeKey(r)] = !edgeExpanded[edgeKey(r)] }
+/** 取边的配置对象；老区域（normalize 之前）临时回落到缺省对象，保证 UI 不崩 */
+function edgeCfg(zone, key) {
+  const e = zone.edges && zone.edges[key]
+  return e && typeof e === 'object' ? e : { name: '', enterPush: true, exitPush: true }
+}
+/** 改名：整份 edges 浅拷贝替换，避免原地改 props */
+function setEdgeName(r, key, value) {
+  const edges = { ...(r.zone.edges || {}) }
+  edges[key] = { ...edgeCfg(r.zone, key), name: value }
+  zoneUpdate(r.camId, r.zone.id, { edges })
+}
+/** 切换某边某方向的推送开关；三级都开才生效，关掉只停提醒 */
+function toggleEdgePush(r, key, field) {
+  const edges = { ...(r.zone.edges || {}) }
+  const cur = edgeCfg(r.zone, key)
+  edges[key] = { ...cur, [field]: cur[field] === false }
+  zoneUpdate(r.camId, r.zone.id, { edges })
+}
 
 /* 设置抽屉上下文（父级 SettingsDrawer 用 provide('sd', …) 暴露全部状态 / 函数 / emit / props） */
 const sd = inject('sd')

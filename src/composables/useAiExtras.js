@@ -426,8 +426,12 @@ export function useAiExtras(options) {
       // §5.231 逐区域进/出推送细调：全局总闸之下的 AND 收窄。
       // 只认显式 false（老存档/新区域缺省视为开）；只影响报警上抛，不影响计数 / 流向引擎。
       const zcfg = (cam.zones || []).find((z) => z && z.id === evt.zoneId) || {}
+      // §5.232 第三级 AND：逐区域细调之下的「某条边」细调。只在 evt.edge 有效时收窄。
+      const ecfg = evt.edge && zcfg.edges ? zcfg.edges[evt.edge] : null
+      const edgeOff = !!(ecfg && ((isEnter && ecfg.enterPush === false) || (isExit && ecfg.exitPush === false)))
       const pushOff = (isEnter && zcfg.enterPush === false) ||
-                      (isExit && zcfg.exitPush === false)
+                      (isExit && zcfg.exitPush === false) ||
+                      edgeOff
       // 报警开关：关了就不作为报警事件上抛（但仍可能要喂流向引擎，见下）
       const alarmOff = (isLoiter && zc.loiterAlarm === false) ||
                        (isEnter && zc.enterAlarm === false) ||
@@ -447,6 +451,10 @@ export function useAiExtras(options) {
         boxStale: !!evt.boxStale,
         boxAt: evt.boxAt || 0,
         gid: evt.gid || null,
+        // §5.232 四边信息随事件带出（文案已含，字段供事件面板/筛选使用）
+        edge: evt.edge || null,
+        edgeName: evt.edgeName || '',
+        edgeStale: !!evt.edgeStale,
         text: zoneText(evt, cam.name),
         source: 'zone'
       }
@@ -954,8 +962,12 @@ function zoneText(evt, camName) {
   const n = Math.max(1, Number(evt.people) || 1)
   const zone = evt.zoneName || '区域'
   const where = camName ? `${camName}「${zone}」` : `「${zone}」`
-  if (evt.kind === 'enter') return `有人走入 ${where}（区内现有 ${n} 人）`
-  if (evt.kind === 'exit') return `有人走出 ${where}（区内现有 ${n} 人 · 停留 ${sec} 秒）`
+  // §5.232 边的描述：有显示名就说「从「西门」」，判不出边就如实说方向不确定；老事件无 edge 字段时回落空串
+  const via = evt.edgeStale
+    ? '从边缘（方向不确定）'
+    : (evt.edgeName ? `从「${evt.edgeName}」` : '')
+  if (evt.kind === 'enter') return `有人${via}走入 ${where}（区内现有 ${n} 人）`
+  if (evt.kind === 'exit') return `有人${via}走出 ${where}（区内现有 ${n} 人 · 停留 ${sec} 秒）`
   return `有 ${n} 人在 ${where}徘徊（已停留 ${sec} 秒）`
 }
 
