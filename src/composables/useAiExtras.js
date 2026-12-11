@@ -962,10 +962,8 @@ function zoneText(evt, camName) {
   const n = Math.max(1, Number(evt.people) || 1)
   const zone = evt.zoneName || '区域'
   const where = camName ? `${camName}「${zone}」` : `「${zone}」`
-  // §5.232 边的描述：有显示名就说「从「西门」」，判不出边就如实说方向不确定；老事件无 edge 字段时回落空串
-  const via = evt.edgeStale
-    ? '从边缘（方向不确定）'
-    : (evt.edgeName ? `从「${evt.edgeName}」` : '')
+  // §5.234 边的描述：有显示名就说「从「西门」」；判不出边（stale / 老事件无 edge）不显示来源，只说走入/走出该区域
+  const via = evt.edgeName ? `从「${evt.edgeName}」` : ''
   if (evt.kind === 'enter') return `有人${via}走入 ${where}（区内现有 ${n} 人）`
   if (evt.kind === 'exit') return `有人${via}走出 ${where}（区内现有 ${n} 人 · 停留 ${sec} 秒）`
   return `有 ${n} 人在 ${where}徘徊（已停留 ${sec} 秒）`

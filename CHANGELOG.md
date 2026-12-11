@@ -19,6 +19,17 @@
 
 ---
 
+## [1.9.29] — 2026-12-11
+
+> 本段**有前端文案修复**：判不出边时不再显示来源（完整版 v2.8.33 → v2.8.34）。完整版的 `server/analyzer.mjs` 不在本仓库；本仓库同步的是 `src/composables/useAiExtras.js` 的同一份 `zoneText`。
+
+### 修复
+- 区域事件判不出边（`edgeStale`）或老事件无 `edge` 字段时，不再写「从边缘（方向不确定）」，直接「有人走入/走出 通道「区域」（区内现有 N 人）」；有自定义边名时仍写「从「西门」走入/走出」。只改文案，不动判边、计数、流向与三级推送 AND。
+- macOS Dock 图标改用用户指定的 `图片重新设计 (4).png` 原始 RGBA PNG 重新生成（v1.9.28 用的是用户发来的裁切 JPG，内容一致但有损）。只覆盖 `build/icon.png` / `build/icon.iconset/*` / `build/icon.icns`。
+
+### 验证
+- 完整版 `scripts/tray-s232-probe.mjs` 增至 57 项：stale 文案真执行断言 + 旧逻辑变异判红；完整版构建通过。
+
 ## [1.9.28] — 2026-12-11
 
 > 本段**有前端修复**：打开「设置 → 区域规则」报 `TypeError: Cannot read properties of undefined (reading 'camId')`（完整版 v2.8.32 → v2.8.33）。完整版同时换了 macOS Dock 图标（不在本开源仓库的能力范围里）。
