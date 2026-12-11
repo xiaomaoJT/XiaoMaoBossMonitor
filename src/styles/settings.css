@@ -486,19 +486,61 @@
   margin-top: 4px;
 }
 
+/* §5.237 区域行改成整齐的两行卡片：第一行身份 / 启用 / 去重 / 删除，第二行细分开关。
+   分组后通道名已在组头显示，行内不再重复，按钮也就不会再被挤到第三行。 */
 .sd-scope .zone-row{
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line, rgba(34, 211, 238, 0.24));
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.sd-scope .zone-row-top{
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
 }
+.sd-scope .zone-row-top .zone-name{
+  flex: 1 1 120px;
+  min-width: 80px;
+}
+.sd-scope .zone-enable{
+  flex: 0 0 auto;
+  min-width: 56px;
+  text-align: center;
+}
+.sd-scope .zone-dedup-label{
+  font-size: 11px;
+  color: var(--text-dim-2, #8a9aa5);
+}
+.sd-scope .zone-dedup{
+  flex: 0 0 62px;
+  width: 62px;
+  padding: 2px 4px;
+}
+.sd-scope .zone-row-tags{
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.sd-scope .zone-row-tags .tag{
+  font-size: 11px;
+  padding: 2px 6px;
+}
+.sd-scope .zone-row.disabled .zone-row-tags,
+.sd-scope .zone-row.disabled .zone-name{ opacity: 0.45; }
 
 /* §5.232 四边命名 / 逐边推送：每个区域行下方展开的四条边 */
 .sd-scope .zone-edges{
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin: 4px 0 8px 88px;
+  margin: 0;
   padding: 6px 8px;
   border-left: 2px solid var(--line, rgba(34, 211, 238, 0.4));
   background: var(--panel-soft, rgba(255, 255, 255, 0.03));

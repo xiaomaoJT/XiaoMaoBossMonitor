@@ -1774,7 +1774,7 @@ export const BRAND = {
    *    三处不一致时 `npm ci` 会告警、桌面端「关于」与包内版本会对不上。
    *    规则见根目录 CHANGELOG.md（语义化版本：加功能 +0.1.0，修 bug +0.0.1）。
    */
-  version: '1.9.30'
+  version: '1.9.31'
 }
 
 export const STORAGE_KEY = 'monitor-wall-config-v1'
@@ -2364,6 +2364,11 @@ export function normalizeCameraChannels(cam) {
   // 只在 undefined 时补，不覆盖用户显式关掉的 false；消费端按 === false 判关。
   for (const z of cam.zones) {
     if (!z || typeof z !== 'object') continue
+    // §5.237 一键停用：老存档没有 → 视为启用（行为不变）；显式 false 不覆盖。
+    // dedupSec 是新加的走入/走出短窗去重秒数：0 = 关，老存档默认关。
+    if (z.enabled === undefined) z.enabled = true
+    if (z.dedupSec === undefined) z.dedupSec = 0
+    else if (!Number.isFinite(Number(z.dedupSec)) || Number(z.dedupSec) < 0) z.dedupSec = 0
     if (z.enterPush === undefined) z.enterPush = true
     if (z.exitPush === undefined) z.exitPush = true
     // §5.232 四边命名 / 边级推送：老存档没有 edges → 补四条空名 + 开关全开（行为不变）。
@@ -3274,6 +3279,15 @@ export function flowValid(flow, cameras) {
         zone: node.zone,
         type: 'cam-enterExit-off',
         text: `第 ${i + 1} 个节点：摄像头「${cam.name || cam.id}」未开启「走入/走出」捕获（更多操作 → 走入/走出）`
+      })
+    } else if (z && z.enabled === false) {
+      // §5.237 显式停用是用户意图，不自动恢复；只在这里提示流向会失效
+      prereqIssues.push({
+        nodeIndex: i,
+        cam: node.cam,
+        zone: node.zone,
+        type: 'zone-disabled',
+        text: `第 ${i + 1} 个节点：区域「${z.name || z.id}」已停用（区域设置里点「启用」）`
       })
     } else if (z && z.enterExit === false) {
       prereqIssues.push({

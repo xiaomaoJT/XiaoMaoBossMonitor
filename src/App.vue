@@ -2388,6 +2388,10 @@ function onZoneAdd({ id, rect }) {
       rect: { ...rect },
       /** 上报走入 / 走出 */
       enterExit: true,
+      /** §5.237 一键停用：保留划线与细分设置的整体开关（缺省开） */
+      enabled: true,
+      /** §5.237 走入/走出短窗去重秒数：0 = 关 */
+      dedupSec: 0,
       /** §5.231 逐区域进/出推送细调（缺省开） */
       enterPush: true,
       exitPush: true,

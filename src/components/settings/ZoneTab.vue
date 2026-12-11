@@ -113,6 +113,8 @@
         推送分三级：上方「走入区域 / 走出区域」是全局总闸；每行「走入推 / 走出推」是逐区域细调；点「四边」展开后每条边还能单独关某方向的推送 —— 三级都开才会推。关掉细调只停提醒，人次统计照常。
         「仅流向」区域仍会产生进出供人员流向配对，但不再上报走入 / 走出 / 徘徊，也不计入人员计数与驻留统计。
         四边默认按画面方位叫「上边 / 下边 / 左边 / 右边」，可在「四边」里改成业务名（如「西门」）；推送文案会写成「从「西门」走入」。
+        「启用中 / 已禁用」是保留划线的一键停用：禁用后这条区域不产事件、不计数、也不喂流向，细分设置原样留着，随时可恢复。
+        「去重」用于走入 + 走出都开的情况：设为 3 秒时，同一区域 3 秒内先走入后走出（或相反）只播报首条，避免走完整条区域被反复提醒；事件记录和人员流向不受影响。
       </p>
       <div class="zone-groups" v-if="zoneRows.length">
         <section class="zone-group" v-for="g in zoneGroups" :key="g.camId">
@@ -134,115 +136,140 @@
             />
           </div>
           <div class="zone-list">
-        <template v-for="r in g.rows" :key="rowKey(r)">
-        <div
-          class="zone-row"
-          :class="{ active: activeZoneId === rowKey(r) }"
-          :ref="el => bindRowRef(el, r)"
-          @mouseenter="setActive(r)"
-          @mouseleave="clearActive(r)"
-          @focusin="setActive(r)"
-          @focusout="clearActive(r)"
-        >
-          <span class="zone-cam" :title="r.camName">{{ r.camName }}</span>
-          <input
-            class="field mini zone-name"
-            :value="r.zone.name"
-            @change="zoneUpdate(r.camId, r.zone.id, { name: $event.target.value })"
-          />
-          <button
-            class="tag"
-            :class="{ on: r.zone.enterExit !== false || isFlowOnlyZone(r.zone) }"
-            :disabled="isFlowOnlyZone(r.zone)"
-            title="这一区域是否捕获进出事件（仅流向区域必须为开）；关掉整区域不再产进出，计数也停"
-            @click="zoneUpdate(r.camId, r.zone.id, { enterExit: r.zone.enterExit === false })"
-          >
-            进出
-          </button>
-          <button
-            class="tag"
-            :class="{ on: r.zone.enterPush !== false && r.zone.enterExit !== false && !isFlowOnlyZone(r.zone) }"
-            :disabled="r.zone.enterExit === false || isFlowOnlyZone(r.zone)"
-            title="仅细调本区域的「走入提醒」推送；全局「走入区域」总闸仍需开启。关掉只停推送，不计入的人次照常统计"
-            @click="zoneUpdate(r.camId, r.zone.id, { enterPush: r.zone.enterPush === false })"
-          >
-            走入推
-          </button>
-          <button
-            class="tag"
-            :class="{ on: r.zone.exitPush !== false && r.zone.enterExit !== false && !isFlowOnlyZone(r.zone) }"
-            :disabled="r.zone.enterExit === false || isFlowOnlyZone(r.zone)"
-            title="仅细调本区域的「走出提醒」推送；全局「走出区域」总闸仍需开启。关掉只停推送，不计入的人次照常统计"
-            @click="zoneUpdate(r.camId, r.zone.id, { exitPush: r.zone.exitPush === false })"
-          >
-            走出推
-          </button>
-          <button
-            class="tag"
-            :class="{ on: r.zone.loiter !== false && !isFlowOnlyZone(r.zone) }"
-            :disabled="isFlowOnlyZone(r.zone)"
-            title="这一区域是否做徘徊检测（仅流向区域不做）"
-            @click="zoneUpdate(r.camId, r.zone.id, { loiter: r.zone.loiter === false })"
-          >
-            徘徊
-          </button>
-          <button
-            class="tag"
-            :class="{ on: r.zone.countEnabled !== false && !isFlowOnlyZone(r.zone) }"
-            :disabled="isFlowOnlyZone(r.zone)"
-            title="这一区域是否计入「累计经过人次」（仅流向区域不计）"
-            @click="zoneUpdate(r.camId, r.zone.id, { countEnabled: r.zone.countEnabled === false })"
-          >
-            计数
-          </button>
-          <button
-            class="tag"
-            :class="{ on: isEdgeExpanded(r) }"
-            title="展开 / 收起这条区域的四边命名与逐边推送开关"
-            @click="toggleEdges(r)"
-          >
-            四边
-          </button>
-          <button
-            class="tag"
-            :class="{ on: isFlowOnlyZone(r.zone) }"
-            title="仅给人员流向当进出闸门：不产生区域事件、不计数；仍必须开启进出"
-            @click="toggleFlowOnly(r)"
-          >
-            仅流向
-          </button>
-          <button class="mini-btn danger" title="删除该区域" @click="zoneRemove(r.camId, r.zone.id)">删除</button>
-        </div>
-        <div class="zone-edges" :class="{ active: activeZoneId === rowKey(r) }" v-if="isEdgeExpanded(r)">
-          <div class="edge-row" v-for="e in EDGE_LABELS" :key="r.camId + ':' + r.zone.id + ':' + e.key">
-            <span class="edge-key">{{ e.label }}</span>
-            <input
-              class="field mini edge-name"
-              :value="edgeCfg(r.zone, e.key).name || ''"
-              :placeholder="e.fallback"
-              @change="setEdgeName(r, e.key, $event.target.value)"
-            />
-            <button
-              class="tag"
-              :class="{ on: edgeCfg(r.zone, e.key).enterPush !== false }"
-              :disabled="r.zone.enterExit === false || isFlowOnlyZone(r.zone)"
-              title="这条边的走入提醒；三级都开才推。关掉只停提醒，计数照常"
-              @click="toggleEdgePush(r, e.key, 'enterPush')"
+            <template v-for="r in g.rows" :key="rowKey(r)">
+            <div
+              class="zone-row"
+              :class="{ active: activeZoneId === rowKey(r), disabled: r.zone.enabled === false }"
+              :ref="el => bindRowRef(el, r)"
+              @mouseenter="setActive(r)"
+              @mouseleave="clearActive(r)"
+              @focusin="setActive(r)"
+              @focusout="clearActive(r)"
             >
-              走入推
-            </button>
-            <button
-              class="tag"
-              :class="{ on: edgeCfg(r.zone, e.key).exitPush !== false }"
-              :disabled="r.zone.enterExit === false || isFlowOnlyZone(r.zone)"
-              title="这条边的走出提醒；三级都开才推。关掉只停提醒，计数照常"
-              @click="toggleEdgePush(r, e.key, 'exitPush')"
-            >
-              走出推
-            </button>
-          </div>
-        </div>
-        </template>
+              <div class="zone-row-top">
+                <input
+                  class="field mini zone-name"
+                  :value="r.zone.name"
+                  @change="zoneUpdate(r.camId, r.zone.id, { name: $event.target.value })"
+                />
+                <button
+                  class="tag zone-enable"
+                  :class="{ on: r.zone.enabled !== false }"
+                  :title="r.zone.enabled === false ? '这条区域已停用；点一下恢复（划线和细分设置都还在）' : '一键停用这条区域：不产事件、不计数、不喂流向；划线和细分设置都保留'"
+                  @click="toggleZoneEnabled(r)"
+                >
+                  {{ r.zone.enabled === false ? '已禁用' : '启用中' }}
+                </button>
+                <span class="zone-dedup-label" title="走入 + 走出都开时，同区域短窗内相反方向事件只播报首条">去重</span>
+                <select
+                  class="field mini zone-dedup"
+                  :value="dedupOf(r)"
+                  title="同一区域在窗口内同时出现走入与走出时只播报首条；不影响事件记录与人员流向"
+                  @change="setDedupSec(r, $event.target.value)"
+                >
+                  <option :value="0">关</option>
+                  <option :value="1">1秒</option>
+                  <option :value="2">2秒</option>
+                  <option :value="3">3秒</option>
+                  <option :value="5">5秒</option>
+                  <option :value="10">10秒</option>
+                </select>
+                <button class="mini-btn danger" title="删除该区域" @click="zoneRemove(r.camId, r.zone.id)">删除</button>
+              </div>
+              <div class="zone-row-tags">
+                <button
+                  class="tag"
+                  :class="{ on: r.zone.enterExit !== false || isFlowOnlyZone(r.zone) }"
+                  :disabled="isFlowOnlyZone(r.zone)"
+                  title="这一区域是否捕获进出事件（仅流向区域必须为开）；关掉整区域不再产进出，计数也停"
+                  @click="zoneUpdate(r.camId, r.zone.id, { enterExit: r.zone.enterExit === false })"
+                >
+                  进出
+                </button>
+                <button
+                  class="tag"
+                  :class="{ on: r.zone.enterPush !== false && r.zone.enterExit !== false && !isFlowOnlyZone(r.zone) }"
+                  :disabled="r.zone.enterExit === false || isFlowOnlyZone(r.zone)"
+                  title="仅细调本区域的「走入提醒」推送；全局「走入区域」总闸仍需开启。关掉只停推送，不计入的人次照常统计"
+                  @click="zoneUpdate(r.camId, r.zone.id, { enterPush: r.zone.enterPush === false })"
+                >
+                  走入推
+                </button>
+                <button
+                  class="tag"
+                  :class="{ on: r.zone.exitPush !== false && r.zone.enterExit !== false && !isFlowOnlyZone(r.zone) }"
+                  :disabled="r.zone.enterExit === false || isFlowOnlyZone(r.zone)"
+                  title="仅细调本区域的「走出提醒」推送；全局「走出区域」总闸仍需开启。关掉只停推送，不计入的人次照常统计"
+                  @click="zoneUpdate(r.camId, r.zone.id, { exitPush: r.zone.exitPush === false })"
+                >
+                  走出推
+                </button>
+                <button
+                  class="tag"
+                  :class="{ on: r.zone.loiter !== false && !isFlowOnlyZone(r.zone) }"
+                  :disabled="isFlowOnlyZone(r.zone)"
+                  title="这一区域是否做徘徊检测（仅流向区域不做）"
+                  @click="zoneUpdate(r.camId, r.zone.id, { loiter: r.zone.loiter === false })"
+                >
+                  徘徊
+                </button>
+                <button
+                  class="tag"
+                  :class="{ on: r.zone.countEnabled !== false && !isFlowOnlyZone(r.zone) }"
+                  :disabled="isFlowOnlyZone(r.zone)"
+                  title="这一区域是否计入「累计经过人次」（仅流向区域不计）"
+                  @click="zoneUpdate(r.camId, r.zone.id, { countEnabled: r.zone.countEnabled === false })"
+                >
+                  计数
+                </button>
+                <button
+                  class="tag"
+                  :class="{ on: isEdgeExpanded(r) }"
+                  title="展开 / 收起这条区域的四边命名与逐边推送开关"
+                  @click="toggleEdges(r)"
+                >
+                  四边
+                </button>
+                <button
+                  class="tag"
+                  :class="{ on: isFlowOnlyZone(r.zone) }"
+                  title="仅给人员流向当进出闸门：不产生区域事件、不计数；仍必须开启进出"
+                  @click="toggleFlowOnly(r)"
+                >
+                  仅流向
+                </button>
+              </div>
+              <div class="zone-edges" :class="{ active: activeZoneId === rowKey(r) }" v-if="isEdgeExpanded(r)">
+                <div class="edge-row" v-for="e in EDGE_LABELS" :key="r.camId + ':' + r.zone.id + ':' + e.key">
+                  <span class="edge-key">{{ e.label }}</span>
+                  <input
+                    class="field mini edge-name"
+                    :value="edgeCfg(r.zone, e.key).name || ''"
+                    :placeholder="e.fallback"
+                    @change="setEdgeName(r, e.key, $event.target.value)"
+                  />
+                  <button
+                    class="tag"
+                    :class="{ on: edgeCfg(r.zone, e.key).enterPush !== false }"
+                    :disabled="r.zone.enterExit === false || isFlowOnlyZone(r.zone)"
+                    title="这条边的走入提醒；三级都开才推。关掉只停提醒，计数照常"
+                    @click="toggleEdgePush(r, e.key, 'enterPush')"
+                  >
+                    走入推
+                  </button>
+                  <button
+                    class="tag"
+                    :class="{ on: edgeCfg(r.zone, e.key).exitPush !== false }"
+                    :disabled="r.zone.enterExit === false || isFlowOnlyZone(r.zone)"
+                    title="这条边的走出提醒；三级都开才推。关掉只停提醒，计数照常"
+                    @click="toggleEdgePush(r, e.key, 'exitPush')"
+                  >
+                    走出推
+                  </button>
+                </div>
+              </div>
+            </div>
+            </template>
           </div>
         </section>
       </div>
@@ -406,6 +433,20 @@ onBeforeUnmount(() => {
   for (const url of objectUrls.values()) URL.revokeObjectURL(url)
   objectUrls.clear()
 })
+
+/** §5.237 一键停用：只改 enabled，划线与所有细分开关原样保留，随时可恢复 */
+function toggleZoneEnabled(r) {
+  zoneUpdate(r.camId, r.zone.id, { enabled: r.zone.enabled === false })
+}
+/** 去重秒数：只认正数，0 = 关；老区域没这个字段时回落到 0 */
+function dedupOf(r) {
+  const n = Number(r.zone.dedupSec)
+  return Number.isFinite(n) && n > 0 ? n : 0
+}
+function setDedupSec(r, value) {
+  const n = Math.max(0, Math.min(600, Math.round(Number(value) || 0)))
+  zoneUpdate(r.camId, r.zone.id, { dedupSec: n })
+}
 
 /** 仅流向是「用途」开关：开启时强制保住流向物理前提（进出），其余三项执行层自动忽略 */
 function toggleFlowOnly(r) {

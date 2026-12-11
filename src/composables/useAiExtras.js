@@ -41,6 +41,7 @@ import { getFlowEngine } from './useFlowMatch.js'
    （statPersonHit 就是「识别人次」那个计数器），这里只负责在识别那一刻喂进去。 */
 import { statPersonHit } from './useDailyStats.js'
 import { pendingDedupeSec, hitMarginThreshold } from './vecMatch.js'
+import { createZoneEventDedup } from './zoneEventDedup.js'
 import { FLOW_FULL_ZONE_NAME, fullFrameZone, isFlowFullZone, hitConfirmConf, hitConfirmStep, faceQualityConf, faceQualityPassed, yawFromKps, faceMaxFaces, faceAttrConf, COUNT_STAT_INTERVAL_MS, countLogSlot, countText } from '../config/defaults.js'
 import { pendingSampleMetrics, toGray } from './faceSampleScore.js'
 
@@ -238,6 +239,8 @@ export function useAiExtras(options) {
    * 确认键必须按人（同一个人多条样本，按样本 id 计数永远数不满）。
    */
   const faceConfirmAt = new Map()
+  /** §5.237 同一区域走入 / 走出短窗去重：key = zoneId，只收窄报警上抛（与 server/analyzer.mjs 同构） */
+  const zoneEvtDedup = createZoneEventDedup()
   /**
    * §5.224 最后可见帧缓存：trackId -> { shot, fullShot, box, at, gid }。
    * 小区域 + 贴边视角下，人走出区域往往紧接着出画；exit 事件可能拖到轨迹
@@ -322,6 +325,11 @@ export function useAiExtras(options) {
     if (!camExtOn(cam, 'enterExit')) {
       zones = zones.map((z) => ({ ...z, enterExit: false }))
     }
+    /* §5.237 区域级一键停用：与 server/analyzer.mjs 逐字同构。只改喂给 tracker 的
+     * effective 副本，不写回配置；禁用后不产进出、不计数、不喂流向，启用即刻恢复。 */
+    zones = zones.map((z) => (!z || z.enabled !== false
+      ? z
+      : { ...z, enterExit: false, loiter: false, countEnabled: false, flowOnly: false }))
     const key = JSON.stringify(zones.map((z) => [z.id, z.rect, z.enterExit, z.loiter, z.loiterSec, z.loiterRadius, !!z.virtual, z.countEnabled, isFlowOnlyZone(z)]))
     if (key === zonesKey) return
     zonesKey = key
@@ -336,6 +344,7 @@ export function useAiExtras(options) {
     counts.value = { current: 0, totalIn: 0, totalOut: 0 }
     faceEventAt.clear()
     faceSeenAt.clear()
+    zoneEvtDedup.reset()
     countsDayKey = ''
   }
 
@@ -437,6 +446,10 @@ export function useAiExtras(options) {
                        (isEnter && zc.enterAlarm === false) ||
                        (isExit && zc.exitAlarm === false) ||
                        pushOff
+      /* §5.237 走入 / 走出短窗去重：只在真的要报警时才问（别把没上抛的事件记进窗口）。
+       * 虚拟 / 仅流向区域不报警，也不该消耗窗口。只收窄报警上抛，事件记录 / 计数 / 流向照常。 */
+      const dedupOff = !alarmOff && !evt.virtual && !evt.flowOnly &&
+        zoneEvtDedup.suppressed(evt.zoneId, isEnter ? 'enter' : isExit ? 'exit' : '', zcfg.dedupSec)
       const out = {
         type: isLoiter ? 'loiter' : isEnter ? 'enter' : 'exit',
         zoneName: evt.zoneName,
@@ -461,7 +474,7 @@ export function useAiExtras(options) {
       // 报警事件：一定进 zoneEvents（原行为），并上抛报警
       // 报警关了的走入 / 走出：仅当「人员流向」开着时进 zoneEvents 供 2.5 配对，但**不报警**
       // 虚拟区域（画面全区域）与 §5.218 仅流向区域事件：只喂流向引擎，绝不作为区域事件 / 报警上抛
-      if (!alarmOff && !evt.virtual && !evt.flowOnly) {
+      if (!alarmOff && !dedupOff && !evt.virtual && !evt.flowOnly) {
         zoneEvents.push(out)
         emit(out)
       } else if (flowsOn && (isEnter || isExit)) {
