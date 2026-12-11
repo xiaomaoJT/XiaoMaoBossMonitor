@@ -1774,7 +1774,7 @@ export const BRAND = {
    *    三处不一致时 `npm ci` 会告警、桌面端「关于」与包内版本会对不上。
    *    规则见根目录 CHANGELOG.md（语义化版本：加功能 +0.1.0，修 bug +0.0.1）。
    */
-  version: '1.9.25'
+  version: '1.9.26'
 }
 
 export const STORAGE_KEY = 'monitor-wall-config-v1'
@@ -2360,6 +2360,13 @@ export function normalizeCameraChannels(cam) {
   if (typeof cam.urlBackend !== 'string') cam.urlBackend = ''
   // 区域规则是后加的字段，老存档里没有
   if (!Array.isArray(cam.zones)) cam.zones = []
+  // §5.231 逐区域进/出推送细调：老存档没有这两项 → 补成 true（= 跟随全局总闸，行为不变）。
+  // 只在 undefined 时补，不覆盖用户显式关掉的 false；消费端按 === false 判关。
+  for (const z of cam.zones) {
+    if (!z || typeof z !== 'object') continue
+    if (z.enterPush === undefined) z.enterPush = true
+    if (z.exitPush === undefined) z.exitPush = true
+  }
   // 附加能力（人脸 / 姿态 / 区域）也是后加的字段，老存档里没有 → 默认全部参与
   const ext = cam.aiExt && typeof cam.aiExt === 'object' ? cam.aiExt : {}
   cam.aiExt = {

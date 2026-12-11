@@ -110,6 +110,7 @@
       </span>
       <p class="hint tight">
         通道级「走入/走」总闸在各路画面的「更多操作 → 走入/走」里 —— 关掉它即整路不再捕获进出事件（这里的「进出」是逐区域细调）。
+        推送分两级：上方「走入区域 / 走出区域」是全局总闸；每行「走入推 / 走出推」是逐区域细调，只有两级都开才会推 —— 可实现某区域只报走入、另一区域只报走出。关掉细调只停提醒，人次统计照常。
         「仅流向」区域仍会产生进出供人员流向配对，但不再上报走入 / 走出 / 徘徊，也不计入人员计数与驻留统计。
       </p>
       <div class="zone-list" v-if="zoneRows.length">
@@ -124,10 +125,28 @@
             class="tag"
             :class="{ on: r.zone.enterExit !== false || isFlowOnlyZone(r.zone) }"
             :disabled="isFlowOnlyZone(r.zone)"
-            title="这一区域是否上报进出（仅流向区域必须为开）"
+            title="这一区域是否捕获进出事件（仅流向区域必须为开）；关掉整区域不再产进出，计数也停"
             @click="zoneUpdate(r.camId, r.zone.id, { enterExit: r.zone.enterExit === false })"
           >
             进出
+          </button>
+          <button
+            class="tag"
+            :class="{ on: r.zone.enterPush !== false && r.zone.enterExit !== false && !isFlowOnlyZone(r.zone) }"
+            :disabled="r.zone.enterExit === false || isFlowOnlyZone(r.zone)"
+            title="仅细调本区域的「走入提醒」推送；全局「走入区域」总闸仍需开启。关掉只停推送，不计入的人次照常统计"
+            @click="zoneUpdate(r.camId, r.zone.id, { enterPush: r.zone.enterPush === false })"
+          >
+            走入推
+          </button>
+          <button
+            class="tag"
+            :class="{ on: r.zone.exitPush !== false && r.zone.enterExit !== false && !isFlowOnlyZone(r.zone) }"
+            :disabled="r.zone.enterExit === false || isFlowOnlyZone(r.zone)"
+            title="仅细调本区域的「走出提醒」推送；全局「走出区域」总闸仍需开启。关掉只停推送，不计入的人次照常统计"
+            @click="zoneUpdate(r.camId, r.zone.id, { exitPush: r.zone.exitPush === false })"
+          >
+            走出推
           </button>
           <button
             class="tag"

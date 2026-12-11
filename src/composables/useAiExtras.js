@@ -423,10 +423,16 @@ export function useAiExtras(options) {
       const isEnter = evt.kind === 'enter'
       const isExit = evt.kind === 'exit'
       if (!isLoiter && !isEnter && !isExit) continue
+      // §5.231 逐区域进/出推送细调：全局总闸之下的 AND 收窄。
+      // 只认显式 false（老存档/新区域缺省视为开）；只影响报警上抛，不影响计数 / 流向引擎。
+      const zcfg = (cam.zones || []).find((z) => z && z.id === evt.zoneId) || {}
+      const pushOff = (isEnter && zcfg.enterPush === false) ||
+                      (isExit && zcfg.exitPush === false)
       // 报警开关：关了就不作为报警事件上抛（但仍可能要喂流向引擎，见下）
       const alarmOff = (isLoiter && zc.loiterAlarm === false) ||
                        (isEnter && zc.enterAlarm === false) ||
-                       (isExit && zc.exitAlarm === false)
+                       (isExit && zc.exitAlarm === false) ||
+                       pushOff
       const out = {
         type: isLoiter ? 'loiter' : isEnter ? 'enter' : 'exit',
         zoneName: evt.zoneName,
