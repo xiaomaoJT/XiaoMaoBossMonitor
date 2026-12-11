@@ -115,7 +115,8 @@
         四边默认按画面方位叫「上边 / 下边 / 左边 / 右边」，可在「四边」里改成业务名（如「西门」）；推送文案会写成「从「西门」走入」。
       </p>
       <div class="zone-list" v-if="zoneRows.length">
-        <div class="zone-row" v-for="r in zoneRows" :key="r.camId + ':' + r.zone.id">
+        <template v-for="r in zoneRows" :key="r.camId + ':' + r.zone.id">
+        <div class="zone-row">
           <span class="zone-cam" :title="r.camName">{{ r.camName }}</span>
           <input
             class="field mini zone-name"
@@ -214,6 +215,7 @@
             </button>
           </div>
         </div>
+        </template>
       </div>
       <p class="hint tight" v-else>还没有圈定任何区域。区域规则加上去之后，进入 / 离开 / 徘徊才会有事件。</p>
     </div>

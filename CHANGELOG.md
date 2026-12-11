@@ -19,6 +19,16 @@
 
 ---
 
+## [1.9.28] — 2026-12-11
+
+> 本段**有前端修复**：打开「设置 → 区域规则」报 `TypeError: Cannot read properties of undefined (reading 'camId')`（完整版 v2.8.32 → v2.8.33）。完整版同时换了 macOS Dock 图标（不在本开源仓库的能力范围里）。
+
+### 修复
+- `ZoneTab.vue`：v2.8.32 的「四边」面板落在 `v-for="r in zoneRows"` 作用域之外，编译后 `r.camId` 变成 `_ctx.r.camId`。改用 `<template v-for>` 同时包住区域行与四边面板，恢复 `r` 的循环作用域；样式与交互不变。
+
+### 验证
+- 完整版 `scripts/tray-s232-probe.mjs` 增加真编译 SFC 断言（不得出现 `_ctx.r`）与坏结构变异判红；完整版构建 + 托盘冒烟通过。
+
 ## [1.9.27] — 2026-12-11
 
 > 本段**有前端功能变化**：区域四边命名 / 判边 / 边级推送细调（完整版 v2.8.31 → v2.8.32）。引擎侧（server/analyzer.mjs）的文案与边级 AND 不在本仓库；本仓库同步的是 useTracker 判边、useAiExtras 消费端、配置迁移、ZoneTab/CameraTile/App/样式七处 src 改动。
