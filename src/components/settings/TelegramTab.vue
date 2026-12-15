@@ -7,14 +7,10 @@
         {{ tg.enabled ? '已启用' : '未启用' }}
       </span>
     </div>
-    <p class="hint">
-      报警截图统一由 Telegram 发送：机器人接口支持直接上传文件，不需要公网图床
-      （钉钉的 markdown 图片必须是公网 http 地址，本地部署基本做不到）。
-      <br />
-      <b>Telegram 是图片与原图链接的承载通道</b>：只要钉钉或企业微信任意一个开着，
-      这里就会自动保持启用——关掉它，另外两个渠道的消息里就只剩一句「已记录在本地」，
-      既看不到图也点不开原图。
-    </p>
+    <p class="hint">报警截图统一由 Telegram 发送（可直接上传文件，无需图床）；钉钉 / 企微开着时会自动保持启用。</p>
+    <details class="sd-example"><summary>为什么自动启用</summary>
+      Telegram 是图片与原图链接的承载通道：钉钉的 markdown 图片须是公网 http 地址，本地部署基本做不到。关掉 TG 后，钉钉 / 企微的消息里只剩「已记录在本地」，看不到图也点不开原图。
+    </details>
 
     <label class="opt">
       <span>

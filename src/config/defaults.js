@@ -26,6 +26,7 @@ import { secretDigest } from '../composables/sha256.js'
  */
 import { FACE_TUNING, PENDING_FULL } from '../composables/useTracker.js'
 import { PENDING_DEDUPE, BLOCK_MERGE, blockMergeThreshold, blockMergeTarget, HIT_MARGIN, hitMarginThreshold } from '../composables/vecMatch.js'
+import { ZONE_DEDUP_DEFAULT_SEC } from '../composables/zoneEventDedup.js'
 
 /**
  * 计数**统计采样**的节奏（毫秒）：每 60 秒一条，带 `countStatOnly`。
@@ -797,6 +798,11 @@ const BASE_OPTIONS = {
     enterAlarm: true,
     /** 上报「走出区域」 */
     exitAlarm: false,
+    /**
+     * §5.251 走入 / 走出短窗去重窗口（秒）：窗口内同一区域相反方向只播报首条。
+     * 全局默认，逐区域可用自己的 dedupSec 覆盖（见 effectiveDedupSec）。
+     */
+    dedupSec: ZONE_DEDUP_DEFAULT_SEC,
     /** 上报「徘徊」 */
     loiterAlarm: true,
     /** 徘徊判定时长（秒）：在区域内停留超过它才可能判定为徘徊 */
@@ -1774,7 +1780,7 @@ export const BRAND = {
    *    三处不一致时 `npm ci` 会告警、桌面端「关于」与包内版本会对不上。
    *    规则见根目录 CHANGELOG.md（语义化版本：加功能 +0.1.0，修 bug +0.0.1）。
    */
-  version: '1.9.34'
+  version: '1.9.35'
 }
 
 export const STORAGE_KEY = 'monitor-wall-config-v1'
@@ -3198,6 +3204,15 @@ export function normalizeFlows(opts) {
    */
   if (!opts.flow || typeof opts.flow !== 'object') opts.flow = {}
   opts.flow.oppositeSec = clampFlowOppositeSec(opts.flow.oppositeSec)
+  /* §5.251 走入 / 走出短窗去重的**全局**窗口：老存档没有 → 补默认 3 秒；
+   * 显式 0 = 关，正数秒数原样保留（上限 600 秒），非法值回落到默认。 */
+  if (!opts.zone || typeof opts.zone !== 'object') opts.zone = {}
+  if (opts.zone.dedupSec === undefined || opts.zone.dedupSec === null || opts.zone.dedupSec === '') {
+    opts.zone.dedupSec = ZONE_DEDUP_DEFAULT_SEC
+  } else {
+    const zd = Number(opts.zone.dedupSec)
+    opts.zone.dedupSec = Number.isFinite(zd) && zd >= 0 ? Math.min(600, Math.round(zd)) : ZONE_DEDUP_DEFAULT_SEC
+  }
   return opts
 }
 

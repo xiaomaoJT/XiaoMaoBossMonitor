@@ -17,11 +17,8 @@
         <span class="state-chip" :class="jsonOk ? 'ready' : 'danger'">{{ jsonOk ? 'JSON 合法' : 'JSON 有误' }}</span>
       </span>
     </div>
-    <p class="hint">
-      以 JSON 直接查看与编辑整份配置（通道 + 全部设置项）。改完点下方<b>「保存并应用」</b>：
-      会按「载入配置文件」的同一条归一化链路校验合并，不认识的键丢弃、缺的补默认。
-      文本里<b>含推送凭据</b>，别外传。与各表单页共用一份局部副本 —— 两边改动互相可见。
-    </p>
+    <p class="hint">直接编辑整份配置的 JSON，改完点「保存并应用」。<b>文本含推送凭据，别外传。</b></p>
+    <details class="sd-example"><summary>说明</summary>保存时按「载入配置文件」的同一条链路校验：不认识的键丢弃、缺的补默认。与表单页共用局部副本，两边改动互相可见。</details>
 
     <!-- 工具栏：格式化 / 复制 / 重新载入 -->
     <div class="json-toolbar">

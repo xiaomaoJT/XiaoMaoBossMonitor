@@ -5,19 +5,12 @@
       <h3>后端检测服务</h3>
       <span class="state-chip" :class="backendState">{{ backendStateText }}</span>
     </div>
-    <p class="hint">
-      人形 / 人脸 / 姿态监听与推送整体搬到常驻设备，本机页面关了也在盯。
-      开启后本机 AI 检测全部停掉（省算力、不发烫），检测与推送都交给后端服务。
-    </p>
+    <p class="hint">把检测与推送搬到常驻设备，本机页面关了也照常盯、照常推。</p>
     <label class="opt">
       <span>
         <strong>启用后端检测</strong>
-        <em>
-          开启后本机 AI 检测全部停掉（省算力、不发烫），检测与推送都交给后端服务 ——
-          关掉本机页面，服务端照旧检测、照旧往钉钉 / 企微 / Telegram 推送。
-          当前配置（流地址 / 区域 / 推送凭据 / 人脸库）会自动同步过去，
-          <b>不需要手改 server/config.json</b>。
-        </em>
+        <em>开启后本机停掉 AI 检测，改由后端服务检测与推送；配置自动同步</em>
+        <details class="sd-example"><summary>说明</summary>关掉本机页面，服务端照旧检测、照旧往钉钉 / 企微 / Telegram 推送。流地址 / 区域 / 凭据 / 人脸库会自动同步，不用手改 server/config.json。</details>
       </span>
       <span class="switch" :class="{ on: opts.backend && opts.backend.enabled }" @click="toggleBackend"></span>
     </label>
@@ -25,10 +18,8 @@
       <div class="opt col">
         <span>
           <strong>服务地址</strong>
-          <em>
-            先在电脑上运行 <code>npm run server</code> 启动 headless 服务，这里填它的地址；
-            手机 / 手表端要填 Mac 的局域网 IP，不要填 localhost
-          </em>
+          <em>运行 <code>npm run server</code> 后的服务地址；手机 / 手表端填局域网 IP</em>
+          <details class="sd-example"><summary>示例</summary>电脑上填 http://127.0.0.1:8787；手机 / 手表端要填 Mac 的局域网 IP（如 http://10.0.0.12:8787），不要填 localhost。</details>
         </span>
         <input
           class="field wide"
@@ -40,11 +31,8 @@
       <div class="opt col">
         <span>
           <strong>ffmpeg 路径（可选）</strong>
-          <em>
-            后端解码用 ffmpeg。市面平台的 H.265 常用「增强型 FLV」，
-            npm 自带的 6.0 <b>解不了</b>（表现为各路「拉流失败」），需要 7 以上。
-            装好后填这里（或直接放进系统 PATH），重启后端服务生效。
-          </em>
+          <em>仅拉流失败（H.265）时需要；填 7+ 的 ffmpeg 路径或放进 PATH</em>
+          <details class="sd-example"><summary>为什么需要</summary>后端解码用 ffmpeg。市面平台的 H.265 常用「增强型 FLV」，npm 自带的 6.0 解不了（表现为各路「拉流失败」），需要 7 以上。装好后填这里或放进系统 PATH，重启后端服务生效。</details>
         </span>
         <input
           class="field wide"
@@ -74,11 +62,9 @@
       <div class="opt">
         <span>
           <strong>从后端拉取</strong>
-          <em>
-            把后端正在用的那份配置整体取回本机（通道 / 区域 / 凭据 / 人脸库）。
-            换一台机器打开本地址时，本机是空的 —— 点这里拿回来即可，不用重配一遍。
-            <b :class="behindBackend ? 'err-text' : 'ok-text'">本机 {{ localRevText }} · 后端 {{ syncRevText }}</b>
-          </em>
+          <em>把后端那份配置整体取回本机（通道 / 区域 / 凭据 / 人脸库）</em>
+          <b :class="behindBackend ? 'err-text' : 'ok-text'">本机 {{ localRevText }} · 后端 {{ syncRevText }}</b>
+          <details class="sd-example"><summary>什么时候用</summary>换机器 / 重装 / 清了浏览器数据后本机是空的，点这里取回后端配置，不用重配一遍。以后端为准，本机这份会被替换。</details>
           <em v-if="behindBackend" class="err-text">
             ⚠️ 后端配置比本机新（别的设备改过）。点右边按钮以它为准，本机这份会被替换。
           </em>

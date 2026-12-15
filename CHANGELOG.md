@@ -19,6 +19,20 @@
 
 ---
 
+## [1.9.35] — 2026-12-15
+
+> 本段**有前端功能同步**（完整版 v2.8.48 → v2.8.49）：待录入人脸每页只放 3 排；走入 / 走出短窗去重窗口提取为全局配置（默认 3 秒，逐区域可覆盖）；大屏端设置描述精简，复杂项收进默认收起的示例。托盘端设置卡、`server/analyzer.mjs` 与配置归一化不在本仓库，本仓库同步的是 `src/` 下的同源实现与 UI。
+
+### 变更
+- README 版本口径：完整版 **v2.8.49** / 本仓库 **v1.9.35**。
+- `SettingsDrawer.vue`：新增 `PENDING_FACE_ROWS = 3`，`pendingPageSize = pendingCols × 3`；已录入人脸库仍用 `FACE_ROWS = 4`，两张网格各自独立分页不变。
+- `src/composables/zoneEventDedup.js` 新增 `ZONE_DEDUP_DEFAULT_SEC = 3` 与 `effectiveDedupSec(globalSec, zoneSec)`：区域级 > 0 覆盖全局，0 / 缺省跟随全局，全局 0 / 负为关，全局缺失兜底 3 秒；`useAiExtras.js` 调用点同步。`src/config/defaults.js` 新增 `options.zone.dedupSec` 默认 3 秒并由 `normalizeFlows` 补齐老存档；区域级下拉首项由「关」改为「跟随全局」。
+- `src/components/settings/*.vue` 与 `src/styles/settings.css`：冗长说明压成一句，操作细节 / 边界条件放进原生 `<details class="sd-example">`，默认收起、无需 JS。
+
+### 验证
+- 完整版侧新增 `scripts/tray-s251-probe.mjs`（本仓库不含该探针）覆盖三项需求：3 排常量与接线、去重 resolver 真执行与变异判红、老存档补齐、前后端同构、示例默认收起；`s237` 去重探针同步新接线。
+- 真无头 Chrome 检查示例块默认 `open=false`、点击展开 `true`；完整版构建通过，相关探针 s218 / s237 / s251 全绿。
+
 ## [1.9.34] — 2026-12-14
 
 > 本段**只有版本口径同步**（完整版 v2.8.47 → v2.8.48）：完整版在托盘端日志「事件」源选中「区域」后新增按走入 / 走出 / 徘徊细分的动作下拉筛选，与区域名筛选叠加生效；「导出 CSV」挪到工具条下排。这些代码都在完整版的 `electron-service/console/`，本仓库不含该目录，因此无前端功能同步。

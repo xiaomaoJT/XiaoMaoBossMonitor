@@ -3051,12 +3051,14 @@ watch(pendingLibOpen, (v) => {
   if (v) pendingPage.value = 1
 })
 
-/* ---------- 人脸库分页：默认最多 4 行，超出翻页 ----------
+/* ---------- 人脸库分页：超出翻页 ----------
  * 卡片宽度固定 88px，**一行能放几个随抽屉宽度变**（桌面宽、手机窄），
- * 所以每页数量必须现算：一行几张 × 4 行。
+ * 所以每页数量必须现算：一行几张 × 行数。
  * 已录入 / 待录入两张网格**各自独立分页**，互不影响。
+ * 行数不同：已录入 PENDING 对照用 4 行；待录入每页只要 3 排（用户要求，卡片更高）。
  */
 const FACE_ROWS = 4
+const PENDING_FACE_ROWS = 3
 /** 与 .face-card / .face-grid 的 CSS 保持一致（卡片 88px、间距 8px） */
 const FACE_CARD_W = 88
 const FACE_GAP = 8
@@ -3117,7 +3119,7 @@ function observeFaceGrids() {
 }
 
 const libPageSize = computed(() => Math.max(1, libCols.value * FACE_ROWS))
-const pendingPageSize = computed(() => Math.max(1, pendingCols.value * FACE_ROWS))
+const pendingPageSize = computed(() => Math.max(1, pendingCols.value * PENDING_FACE_ROWS))
 /** 人脸库按「人」分页（不是按记录）：一「人」一张卡片，页数才不会因为多角度样本虚高 */
 const libPageCount = computed(() =>
   Math.max(1, Math.ceil((faceGroups.value.length || 0) / libPageSize.value))

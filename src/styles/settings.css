@@ -1497,6 +1497,31 @@
   color: var(--text-dim-2);
 }
 
+/* §5.251 可收起的示例说明：描述精简后，复杂的细节收进这里，默认收起。
+   原生 details/summary，无需 JS；收起时只占一行「示例」，展开才看长文。 */
+.sd-scope details.sd-example{
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-dim-2);
+}
+.sd-scope details.sd-example > summary{
+  display: inline-block;
+  cursor: pointer;
+  list-style: none;
+  padding: 1px 7px;
+  border-radius: 6px;
+  color: var(--text-dim);
+  background: color-mix(in srgb, var(--tint) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tint) 10%, transparent);
+  user-select: none;
+}
+.sd-scope details.sd-example > summary::-webkit-details-marker{ display: none; }
+.sd-scope details.sd-example > summary::before{ content: '▸ '; }
+.sd-scope details.sd-example[open] > summary::before{ content: '▾ '; }
+.sd-scope details.sd-example > summary:hover{ color: var(--text); }
+.sd-scope details.sd-example[open] > summary{ margin-bottom: 6px; }
+
 .sd-scope .cam-list{
   display: flex;
   flex-direction: column;

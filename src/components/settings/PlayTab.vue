@@ -119,13 +119,8 @@
         {{ autoPlayIds.length ? `已指定 ${autoPlayIds.length} 路` : '按前 N 路' }}
       </span>
     </div>
-    <p class="hint">
-      默认按上面「打开时自动播放」的路数，从第一路往后依次取。
-      这里可以<b>手动指定哪几路同时播放</b>：勾选后打开页面就只播这几路，顺序就是播放优先级；
-      仍然受「同时解码路数上限」约束，超过上限的会自动顺延到下次。
-      <br />
-      清空选择即恢复成「按前 N 路」的规则。
-    </p>
+    <p class="hint">手动指定哪几路同时播放：勾选后只播这几路，顺序即优先级；清空即恢复「按前 N 路」。</p>
+    <details class="sd-example"><summary>说明</summary>仍受「同时解码路数上限」约束，超出上限的自动顺延到下次。</details>
     <div class="pick-grid">
       <button
         v-for="cam in cams"

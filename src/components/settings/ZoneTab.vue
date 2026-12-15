@@ -7,12 +7,7 @@
         {{ zoneAnyOn ? '已启用' : '未启用' }}
       </span>
     </div>
-    <p class="hint">
-      零额外模型：靠人形轨迹判断，几乎不增加算力。前提是「检测识别」页的
-      <b>人形识别（AI）</b> 已开启；圈选区域请在画面上点「虚线框」按钮拖拽绘制。
-      实测单次推理耗时：人脸检测 19ms、人脸特征 39ms、姿态 48ms（都走 WebGPU），
-      没有 WebGPU 的设备会回退 WASM、慢 5~10 倍 —— 那种情况建议只开本页。
-    </p>
+    <p class="hint">零额外模型，靠人形轨迹判断。前提：「检测识别」页的人形识别（AI）已开；在画面上点「虚线框」拖拽绘制区域。</p>
 
     <label class="opt">
       <span>
@@ -25,15 +20,34 @@
     <label class="opt">
       <span>
         <strong>走出区域</strong>
-        <em>离开区域时记一条事件（默认关，避免门口反复进出刷屏）</em>
+        <em>离开区域时记一条事件（默认关，防刷屏）</em>
       </span>
       <span class="switch" :class="{ on: opts.zone.exitAlarm }" @click="opts.zone.exitAlarm = !opts.zone.exitAlarm"></span>
     </label>
 
+    <div class="opt">
+      <span>
+        <strong>走入 / 走出短窗去重</strong>
+        <em>窗口内同区域相反方向只播报首条，避免一次进出连推两条</em>
+        <details class="sd-example"><summary>示例</summary>
+          去重设为 3 秒：某人走入后 3 秒内又走出，只播报「走入」；事件记录与人员流向不受影响。
+          设为「关」则两条都报。逐区域还能在上面区域行里单独覆盖这个值。
+        </details>
+      </span>
+      <select class="field mini" v-model.number="opts.zone.dedupSec">
+        <option :value="0">关</option>
+        <option :value="1">1秒</option>
+        <option :value="2">2秒</option>
+        <option :value="3">3秒</option>
+        <option :value="5">5秒</option>
+        <option :value="10">10秒</option>
+      </select>
+    </div>
+
     <label class="opt">
       <span>
         <strong>区域徘徊</strong>
-        <em>在区域内长时间停留且没怎么移动时报警</em>
+        <em>区域内停留超时且几乎没移动时报警</em>
       </span>
       <span class="switch" :class="{ on: opts.zone.loiterAlarm }" @click="opts.zone.loiterAlarm = !opts.zone.loiterAlarm"></span>
     </label>
@@ -96,7 +110,8 @@
     <div class="opt" v-if="opts.zone.countEnabled && opts.zone.countPush">
       <span>
         <strong>统计推送间隔</strong>
-        <em>每隔多久推一条。这是「定时播报」不是报警 —— 间隔太密（旧版默认 60 秒）会把真正的报警淹没</em>
+        <em>定时播报的间隔，别设太密以免淹没报警</em>
+        <details class="sd-example"><summary>示例</summary>每 6 小时推一条当日累计人次；这是定时汇报，不是即时报警，画面里没人也会照推。</details>
       </span>
       <select class="field mini" v-model.number="countIntervalPicked">
         <option v-for="o in countIntervalChoices" :key="o.value" :value="o.value">{{ o.label }}</option>
@@ -106,16 +121,15 @@
     <div class="opt col">
       <span>
         <strong>已圈定区域（{{ zoneRows.length }}）</strong>
-        <em>在画面上点「更多操作 → 进出 / 徘徊区域」，拖拽即可新增；这里按通道看一张画面快照，改名 / 开关不会重取图</em>
+        <em>在画面上点「更多操作 → 进出 / 徘徊区域」拖拽新增；下方按通道显示画面快照</em>
+        <details class="sd-example"><summary>推送三级开关与区域状态</summary>
+          全局总闸：上方「走入区域 / 走出区域」；逐区域：每行「走入推 / 走出推」；逐边：点「四边」展开后每条边各方向 —— 三级都开才推，关掉只停提醒、计数照常。
+          通道级总闸在各路画面「更多操作 → 走入/走」，关掉整路不再产进出事件。
+          「仅流向」区域只供人员流向配对，不再上报走入 / 走出 / 徘徊，也不计入人员计数与驻留统计。
+          「四边」可把「上边 / 下边」等改成业务名（如「西门」），文案会写「从「西门」走入」。
+          「已禁用」保留划线与全部细分设置，只是不产事件、不计数、不喂流向，随时可恢复。
+        </details>
       </span>
-      <p class="hint tight">
-        通道级「走入/走」总闸在各路画面的「更多操作 → 走入/走」里 —— 关掉它即整路不再捕获进出事件（这里的「进出」是逐区域细调）。
-        推送分三级：上方「走入区域 / 走出区域」是全局总闸；每行「走入推 / 走出推」是逐区域细调；点「四边」展开后每条边还能单独关某方向的推送 —— 三级都开才会推。关掉细调只停提醒，人次统计照常。
-        「仅流向」区域仍会产生进出供人员流向配对，但不再上报走入 / 走出 / 徘徊，也不计入人员计数与驻留统计。
-        四边默认按画面方位叫「上边 / 下边 / 左边 / 右边」，可在「四边」里改成业务名（如「西门」）；推送文案会写成「从「西门」走入」。
-        「启用中 / 已禁用」是保留划线的一键停用：禁用后这条区域不产事件、不计数、也不喂流向，细分设置原样留着，随时可恢复。
-        「去重」用于走入 + 走出都开的情况：设为 3 秒时，同一区域 3 秒内先走入后走出（或相反）只播报首条，避免走完整条区域被反复提醒；事件记录和人员流向不受影响。
-      </p>
       <div class="zone-groups" v-if="zoneRows.length">
         <section class="zone-group" v-for="g in zoneGroups" :key="g.camId">
           <div class="zone-group-head">
@@ -160,14 +174,14 @@
                 >
                   {{ r.zone.enabled === false ? '已禁用' : '启用中' }}
                 </button>
-                <span class="zone-dedup-label" title="走入 + 走出都开时，同区域短窗内相反方向事件只播报首条">去重</span>
+                <span class="zone-dedup-label" title="同区域短窗内相反方向事件只播报首条">去重</span>
                 <select
                   class="field mini zone-dedup"
                   :value="dedupOf(r)"
-                  title="同一区域在窗口内同时出现走入与走出时只播报首条；不影响事件记录与人员流向"
+                  title="单独覆盖本区域的去重窗口；0 = 跟随全局；不影响事件记录与人员流向"
                   @change="setDedupSec(r, $event.target.value)"
                 >
-                  <option :value="0">关</option>
+                  <option :value="0">跟随全局</option>
                   <option :value="1">1秒</option>
                   <option :value="2">2秒</option>
                   <option :value="3">3秒</option>

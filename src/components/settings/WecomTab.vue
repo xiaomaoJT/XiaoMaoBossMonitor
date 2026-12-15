@@ -7,13 +7,8 @@
         {{ wc.enabled ? (wc.webhook ? '已启用' : '缺 Webhook') : '未启用' }}
       </span>
     </div>
-    <p class="hint">
-      企业微信群机器人支持 <b>image</b> 消息直接收 base64 + md5，所以<b>报警截图可以直接发进群里，不需要任何图床</b>。
-      可以和钉钉 / Telegram 同时开启，事件会同时推到三个渠道。
-      <br />
-      开启后会一并启用 TG：消息末尾附上 <b>Telegram 那条消息的链接</b>，
-      点开就能看到未压缩的原图。
-    </p>
+    <p class="hint">报警截图直接发进群（无需图床），可与钉钉 / Telegram 同时开启。</p>
+    <details class="sd-example"><summary>图片说明</summary>企业微信机器人支持 image 消息收 base64 + md5，截图直接发群。开启后会一并启用 TG，消息末尾附 Telegram 链接，点开看未压缩原图。</details>
 
     <label class="opt">
       <span>
@@ -165,15 +160,10 @@
         {{ wc.critical && wc.critical.enabled ? '已启用' : '未启用' }}
       </span>
     </div>
-    <p class="hint">
-      把「静默结束 / 静默汇总 / 人脸命中 / 待录入满库」这几类<b>关键事件</b>，单独打到
-      <b>另一个企业微信机器人</b>上。它和上面的日常推送是<b>两个完全独立的机器人</b>。
-      <br />
-      企业微信机器人没有独立的「加签密钥」——它的<b>加密密钥就是 Webhook 地址里 key= 那一串</b>，
-      所以这里只要再粘一个<b>不同的 Webhook</b>（指向另一个机器人 / 另一个群）即可。
-      <br />
-      这几类关键事件<b>同时也仍会走上面的日常推送</b>；这里只是"再单独发一份到另一个群"。
-    </p>
+    <div class="hint">
+      关键事件可再单独发到<b>另一个企业微信机器人</b>，与日常推送互不干扰。
+      <details class="sd-example"><summary>说明</summary>「静默结束 / 静默汇总 / 人脸命中 / 待录入满库」这几类关键事件，同时仍走上面的日常推送，这里只是再发一份到另一个群。企微没有独立的加签密钥，Webhook 地址里 key= 那串就是加密密钥，填一个不同的 Webhook 即可。</details>
+    </div>
 
     <label class="opt">
       <span>

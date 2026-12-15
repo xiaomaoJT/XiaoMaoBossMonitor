@@ -7,10 +7,7 @@
         {{ opts.pose.enabled ? '已启用' : '未启用' }}
       </span>
     </div>
-    <p class="hint">
-      YOLOv8n-pose 17 关键点，每帧每人约 48ms（WebGPU）。无 WebGPU 的设备会回退 WASM，
-      慢 5~10 倍，不建议开启。前提是「检测识别」页的<b>人形识别（AI）</b>已开启。
-    </p>
+    <p class="hint">YOLOv8n-pose 17 关键点，WebGPU 下每帧约 48ms；无 WebGPU 会慢 5~10 倍，不建议开。前提是「检测识别」页的人形识别（AI）已开。</p>
 
     <label class="opt">
       <span>

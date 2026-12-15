@@ -14,6 +14,24 @@
  *
  * 事件产生 / 计数 / 人员流向完全不受影响：调用点只在报警 send/emit 之前。
  */
+
+/** 全局走入 / 走出短窗去重的缺省秒数（设置页全局项与引擎兜底共用） */
+export const ZONE_DEDUP_DEFAULT_SEC = 3
+
+/**
+ * 去重窗口的**生效秒数**（前后端唯一判定）。
+ *   · 区域级 > 0 → 覆盖全局（逐区域单独调）；
+ *   · 区域级 0 / 缺省 → 跟随全局（老存档全部落这一档，于是默认就开 3 秒去重）；
+ *   · 全局 0 / 负数 → 关；全局 undefined / 空 → 走缺省 3 秒（后端直读配置文件时兜底）。
+ */
+export function effectiveDedupSec(globalSec, zoneSec) {
+  const z = Number(zoneSec)
+  if (Number.isFinite(z) && z > 0) return z
+  if (globalSec === undefined || globalSec === null || globalSec === '') return ZONE_DEDUP_DEFAULT_SEC
+  const g = Number(globalSec)
+  return Number.isFinite(g) && g > 0 ? g : 0
+}
+
 export function createZoneEventDedup({ now = Date.now } = {}) {
   /** key -> { kind, at } */
   const last = new Map()

@@ -41,7 +41,7 @@ import { getFlowEngine } from './useFlowMatch.js'
    （statPersonHit 就是「识别人次」那个计数器），这里只负责在识别那一刻喂进去。 */
 import { statPersonHit } from './useDailyStats.js'
 import { pendingDedupeSec, hitMarginThreshold } from './vecMatch.js'
-import { createZoneEventDedup } from './zoneEventDedup.js'
+import { createZoneEventDedup, effectiveDedupSec } from './zoneEventDedup.js'
 import { FLOW_FULL_ZONE_NAME, fullFrameZone, isFlowFullZone, hitConfirmConf, hitConfirmStep, faceQualityConf, faceQualityPassed, yawFromKps, faceMaxFaces, faceAttrConf, COUNT_STAT_INTERVAL_MS, countLogSlot, countText } from '../config/defaults.js'
 import { pendingSampleMetrics, toGray } from './faceSampleScore.js'
 
@@ -449,7 +449,7 @@ export function useAiExtras(options) {
       /* §5.237 走入 / 走出短窗去重：只在真的要报警时才问（别把没上抛的事件记进窗口）。
        * 虚拟 / 仅流向区域不报警，也不该消耗窗口。只收窄报警上抛，事件记录 / 计数 / 流向照常。 */
       const dedupOff = !alarmOff && !evt.virtual && !evt.flowOnly &&
-        zoneEvtDedup.suppressed(evt.zoneId, isEnter ? 'enter' : isExit ? 'exit' : '', zcfg.dedupSec)
+        zoneEvtDedup.suppressed(evt.zoneId, isEnter ? 'enter' : isExit ? 'exit' : '', effectiveDedupSec(zc.dedupSec, zcfg.dedupSec))
       const out = {
         type: isLoiter ? 'loiter' : isEnter ? 'enter' : 'exit',
         zoneName: evt.zoneName,

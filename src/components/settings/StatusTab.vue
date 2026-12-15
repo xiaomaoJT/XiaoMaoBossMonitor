@@ -7,10 +7,7 @@
         {{ opts.statusAlerts.enabled ? '已启用' : '未启用' }}
       </span>
     </div>
-    <p class="hint">
-      被勾选监听的通道如果拉流失败 / 长时间连不上（停止重试后），会立刻推送一条异常通知；恢复播放时也会通知。
-      这里是总开关，下面还可以单独勾选每个渠道是否接收。
-    </p>
+    <p class="hint">监听通道拉流失败 / 长时间连不上时推异常通知，恢复时也通知；这里是总开关，下方可按渠道勾选。</p>
 
     <label class="opt">
       <span>
@@ -64,10 +61,7 @@
         {{ opts.patrol.enabled ? `每 ${opts.patrol.intervalMinutes} 分钟` : '未启用' }}
       </span>
     </div>
-    <p class="hint">
-      定时把「所有监控当前状态」汇总成一条报告推送给你：哪些正常、哪些连不上，
-      并逐通道展示移动检测 / 人形识别 / 盲视 / 推送这些功能开关的状态。
-    </p>
+    <p class="hint">定时汇总所有监控状态成一条报告：哪些正常、哪些连不上，及逐通道功能开关状态。</p>
 
     <label class="opt">
       <span>

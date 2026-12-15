@@ -30,11 +30,7 @@
     <template v-if="layoutKey === 'free'">
       <div class="toggle-tip">
         <strong>怎么调整？</strong>
-        <em>
-          ① 鼠标移到画面上，按住左上角 <b>十字手柄</b> 拖动可移动位置；<br />
-          ② 按住右下角 <b>角标</b> 拖动可放大 / 缩小；<br />
-          ③ 在画面上双击可临时放大查看，按 Esc 退出。
-        </em>
+        <em>拖左上角手柄移动，拖右下角角标缩放；双击临时放大，Esc 退出。</em>
       </div>
       <div class="opt">
         <span>
@@ -146,9 +142,7 @@
       </div>
     </div>
 
-    <p class="hint">
-      「液态风格」是默认的玻璃质感界面，面板半透明、带毛玻璃与光晕；「暗黑风格」是去蓝调的中性纯黑，OLED 屏幕更省电；「亮色风格」适合白天 / 强光环境。
-    </p>
+    <p class="hint">液态 = 默认毛玻璃质感；暗黑 = 中性纯黑、OLED 省电；亮色 = 适合白天强光。</p>
   </section>
 </template>
 

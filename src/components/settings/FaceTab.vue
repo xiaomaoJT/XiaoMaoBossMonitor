@@ -10,11 +10,7 @@
         <span class="state-chip" :class="gpuReady ? 'ready' : ''">{{ gpuText }}</span>
       </span>
     </div>
-    <p class="hint">
-      SCRFD 人脸检测 + MobileFaceNet 特征 + 本地人脸库。识别到已录入的人会用姓名播报与推送，
-      并输出性别 / 年龄与口罩、眼镜等属性（两项可分别关闭，见下）。
-      前提是「检测识别」页的<b>人形识别（AI）</b>已开启。
-    </p>
+    <p class="hint">识别到已录入的人用姓名播报与推送，并输出性别 / 年龄、口罩 / 眼镜属性。前提是「检测识别」页的人形识别（AI）已开。</p>
 
     <label class="opt">
       <span>
@@ -993,21 +989,14 @@
             </div>
           </div>
           <!-- 名字这件事必须说透：推送里叫什么，取决于这几条的**名字是否统一** -->
-          <p class="hint tight" v-if="selectedGroup.sameName === false">
-            这 {{ selectedGroup.count }} 条现在各有各的名字（{{ selectedGroup.names.join(' / ') }}），
-            推送会按命中的那条来 —— 也就是同一个人的不同角度可能推出不同名字。
-            点卡片上的「改名」统一成一个名字后，不管哪个角度都推这个名字。
-            <template v-if="splitNames(selectedGroup).length >= 2">
-              <br />
-              如果这其实是**两个人**（只是长得像被并到了一起）：用人脸库标题处的「一键拆分（全部不同名）」，
-              两人会各自成卡、推送也各叫各的名；拆分后新录入的同名样本同样受保护。
-            </template>
-          </p>
-          <p class="hint tight" v-else>
+          <div class="hint tight" v-if="selectedGroup.sameName === false">
+            这 {{ selectedGroup.count }} 条名字不统一，推送按命中的那条叫；点「改名」可统一。
+            <details class="sd-example"><summary>说明</summary>当前名字：{{ selectedGroup.names.join(' / ') }}。同名后不管哪个角度都推同一个名字。<template v-if="splitNames(selectedGroup).length >= 2">如果其实是**两个人**（只是长得像被并到了一起），用人脸库标题处的「一键拆分（全部不同名）」，两人各自成卡、推送也各叫各的名；拆分后新录入的同名样本同样受保护。</template></details>
+          </div>
+          <div class="hint tight" v-else>
             这几条同名，推送里都用「{{ selectedGroup.name }}」；改名会一起改。
-            勾选想合并的角度样本，点「合并为一条」把它们的特征平均成一条：适合同一角度拍重了的去重、腾名额；
-            <b>不同角度的样本建议保持不勾选</b>——识别时是逐条取最高相似度，角度留得全更容易命中。
-          </p>
+            <details class="sd-example"><summary>合并说明</summary>勾选想合并的角度样本，点「合并为一条」把特征平均成一条，适合同一角度拍重了的去重、腾名额；<b>不同角度的样本建议保持不勾选</b>——识别时逐条取最高相似度，角度留得全更容易命中。</details>
+          </div>
         </div>
 
         <div class="face-pager" v-if="faceLibOpen && libPageCount > 1">

@@ -54,11 +54,8 @@
     <div class="opt col">
       <span>
         <strong>立即重启系统</strong>
-        <em>
-          桌面端走原生重启；浏览器 / 后端模式下向后端发重启请求。
-          后端重启的流程是「先释放端口 → 拉起新进程 → 确认新进程真的接管端口才退出」，
-          失败会自动回滚，不会把服务重启成停机。
-        </em>
+        <em>桌面端原生重启；浏览器 / 后端模式发重启请求</em>
+        <details class="sd-example"><summary>重启流程</summary>后端重启是「先释放端口 → 拉起新进程 → 确认新进程接管端口才退出」，失败自动回滚，不会重启成停机。</details>
       </span>
       <button class="btn tiny danger" @click="restartSystemNow">立即重启</button>
     </div>
@@ -110,20 +107,13 @@
     <div class="opt col">
       <span>
         <strong>允许控制整台电脑的电源</strong>
-        <em>
-          ⚠️ 这不是重启 BossMonitor 进程，而是<strong>动整台机器的电</strong>，会下线几分钟，
-          且<strong>之后服务不会自己回来</strong>——除非你另配了开机自启
-          （Windows 任务计划程序 / NSSM、macOS launchd、Linux systemd）。
-          另外需要管理员 / root 权限（Windows 走 shutdown、Linux 走 systemctl、
-          macOS 走 osascript 需「辅助功能」授权）。
-          本开关同时解锁远程指令 <code>/hardreboot</code>（重启）与 <code>/shutdown</code>（关闭，比重启更彻底——断电后需人工开机或主板通电自启），两条都需二次确认。
-          <template v-if="restartInfo && restartInfo.hardReboot">
-            <br />本机重启将执行：<code>{{ restartInfo.hardReboot.command }}</code>
-          </template>
-          <template v-if="restartInfo && restartInfo.systemShutdown">
-            <br />本机关机将执行：<code>{{ restartInfo.systemShutdown.command }}</code>
-          </template>
-        </em>
+        <em>⚠️ 重启 / 关闭整台机器（不只是本软件），需管理员权限，需二次确认</em>
+        <details class="sd-example"><summary>重要说明</summary>
+          这会动整台机器的电：下线几分钟，之后服务不会自己回来（除非另配开机自启：Windows 任务计划 / NSSM、macOS launchd、Linux systemd）。需管理员 / root 权限。
+          本开关同时解锁远程 <code>/hardreboot</code>（重启）与 <code>/shutdown</code>（关机，断电后需人工开机），都要二次确认。
+          <template v-if="restartInfo && restartInfo.hardReboot"><br />本机重启将执行：<code>{{ restartInfo.hardReboot.command }}</code></template>
+          <template v-if="restartInfo && restartInfo.systemShutdown"><br />本机关机将执行：<code>{{ restartInfo.systemShutdown.command }}</code></template>
+        </details>
       </span>
       <label class="opt-inline">
         <span
