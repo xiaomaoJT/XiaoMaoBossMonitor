@@ -103,8 +103,7 @@
     <label class="opt" v-if="opts.aiEnabled">
       <span>
         <strong>GPU 加速（WebGPU）</strong>
-        <em>走显卡推理、几乎不占 CPU；若推理崩溃可关掉改用 CPU</em>
-        <button type="button" class="sd-more">详情</button><span class="sd-more-body">个别 Windows 显卡 / 驱动组合会报 memory access out of bounds（推理线程崩、人形框全没）。遇到就关掉改 CPU 推理，慢一点但稳定。</span>
+        <em>走显卡推理、几乎不占 CPU；若推理崩溃可关掉改用 CPU <button type="button" class="sd-more">详情</button><span class="sd-more-body">个别 Windows 显卡 / 驱动组合会报 memory access out of bounds（推理线程崩、人形框全没）。遇到就关掉改 CPU 推理，慢一点但稳定。</span></em>
       </span>
       <span class="switch" :class="{ on: opts.aiGpu }" @click="toggleAiGpu"></span>
     </label>

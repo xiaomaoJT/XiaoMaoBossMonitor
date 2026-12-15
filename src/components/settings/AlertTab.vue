@@ -225,11 +225,10 @@
         <div class="opt pre-notify">
           <span>
             <strong>免打扰开始 / 结束时都推送提醒</strong>
-            <em>进入 / 退出时段各推一条提醒，结束时附本时段报警汇总</em>
-            <button type="button" class="sd-more">详情</button><span class="sd-more-body">
+            <em>进入 / 退出时段各推一条提醒，结束时附本时段报警汇总 <button type="button" class="sd-more">详情</button><span class="sd-more-body">
               进入时段推「已开启」（时长、结束时间，期间照常统计）；结束时推「已结束」+ 报警汇总，零报警也推。
               提醒发到已配置的钉钉 / 企微 / TG；下面的「试发」按钮只发到勾选的渠道，方便单测。
-            </span>
+            </span></em>
           </span>
           <label class="opt-inline">
             <span

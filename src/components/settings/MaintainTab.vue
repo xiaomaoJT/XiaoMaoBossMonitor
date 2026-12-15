@@ -54,8 +54,7 @@
     <div class="opt col">
       <span>
         <strong>立即重启系统</strong>
-        <em>桌面端原生重启；浏览器 / 后端模式发重启请求</em>
-        <button type="button" class="sd-more">详情</button><span class="sd-more-body">后端重启是「先释放端口 → 拉起新进程 → 确认新进程接管端口才退出」，失败自动回滚，不会重启成停机。</span>
+        <em>桌面端原生重启；浏览器 / 后端模式发重启请求 <button type="button" class="sd-more">详情</button><span class="sd-more-body">后端重启是「先释放端口 → 拉起新进程 → 确认新进程接管端口才退出」，失败自动回滚，不会重启成停机。</span></em>
       </span>
       <button class="btn tiny danger" @click="restartSystemNow">立即重启</button>
     </div>
@@ -107,13 +106,12 @@
     <div class="opt col">
       <span>
         <strong>允许控制整台电脑的电源</strong>
-        <em>⚠️ 重启 / 关闭整台机器（不只是本软件），需管理员权限，需二次确认</em>
-        <button type="button" class="sd-more">详情</button><span class="sd-more-body">
+        <em>⚠️ 重启 / 关闭整台机器（不只是本软件），需管理员权限，需二次确认 <button type="button" class="sd-more">详情</button><span class="sd-more-body">
           这会动整台机器的电：下线几分钟，之后服务不会自己回来（除非另配开机自启：Windows 任务计划 / NSSM、macOS launchd、Linux systemd）。需管理员 / root 权限。
           本开关同时解锁远程 <code>/hardreboot</code>（重启）与 <code>/shutdown</code>（关机，断电后需人工开机），都要二次确认。
           <template v-if="restartInfo && restartInfo.hardReboot"><br />本机重启将执行：<code>{{ restartInfo.hardReboot.command }}</code></template>
           <template v-if="restartInfo && restartInfo.systemShutdown"><br />本机关机将执行：<code>{{ restartInfo.systemShutdown.command }}</code></template>
-        </span>
+        </span></em>
       </span>
       <label class="opt-inline">
         <span

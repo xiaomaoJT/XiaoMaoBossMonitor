@@ -1501,19 +1501,20 @@
    <details> 在 Chrome 里会被强制换行，做不到跟在描述后面，所以用裸按钮 + 隐藏块。 */
 .sd-scope .sd-more{
   display: inline;
-  margin-left: 5px;
+  margin-left: 3px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent-text-strong, var(--accent));
+  color: var(--text-dim-2, #8a9aa5);
+  opacity: .7;
   font: inherit;
-  font-weight: 500;
+  font-size: .9em;
+  font-weight: 400;
   line-height: inherit;
   cursor: pointer;
   white-space: nowrap;
 }
-.sd-scope .sd-more::before{ content: '· '; }
-.sd-scope .sd-more:hover{ text-decoration: underline; }
+.sd-scope .sd-more:hover{ opacity: 1; text-decoration: underline; }
 .sd-scope .sd-more-body{ display: none; }
 .sd-scope .sd-more-body.open{
   display: block;

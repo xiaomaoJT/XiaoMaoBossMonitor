@@ -10,8 +10,7 @@
     <div class="opt col">
       <span>
         <strong>相反流向防抖</strong>
-        <em>短时间内走完两条相反流向时，第二条不推（多为重复触发）</em>
-        <button type="button" class="sd-more">详情</button><span class="sd-more-body">如先 A「走入」、几秒后 B「走出」，第二条多半是同一次进出的重复触发。选「关闭」则两条都推。</span>
+        <em>短时间内走完两条相反流向时，第二条不推（多为重复触发） <button type="button" class="sd-more">详情</button><span class="sd-more-body">如先 A「走入」、几秒后 B「走出」，第二条多半是同一次进出的重复触发。选「关闭」则两条都推。</span></em>
       </span>
       <SelectField cls="mini" v-model.number="flowOppositeSec" :options="OPT_FLOW_OPPOSITE" />
     </div>
@@ -86,8 +85,7 @@
       <label class="opt">
         <span>
           <strong>要求人脸身份</strong>
-          <em>开启须识别人脸；关闭用匿名兜底匹配</em>
-          <button type="button" class="sd-more">详情</button><span class="sd-more-body">没识别到人脸时按「同一时刻一条匿名链路」匹配，单人走完整条路径即有效；多人同窗并行可能串链。</span>
+          <em>开启须识别人脸；关闭用匿名兜底匹配 <button type="button" class="sd-more">详情</button><span class="sd-more-body">没识别到人脸时按「同一时刻一条匿名链路」匹配，单人走完整条路径即有效；多人同窗并行可能串链。</span></em>
         </span>
         <span class="switch" :class="{ on: flow.requireFace }" @click="flow.requireFace = !flow.requireFace"></span>
       </label>

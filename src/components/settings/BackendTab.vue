@@ -9,8 +9,7 @@
     <label class="opt">
       <span>
         <strong>启用后端检测</strong>
-        <em>开启后本机停掉 AI 检测，改由后端服务检测与推送；配置自动同步</em>
-        <button type="button" class="sd-more">详情</button><span class="sd-more-body">关掉本机页面，服务端照旧检测、照旧往钉钉 / 企微 / Telegram 推送。流地址 / 区域 / 凭据 / 人脸库会自动同步，不用手改 server/config.json。</span>
+        <em>开启后本机停掉 AI 检测，改由后端服务检测与推送；配置自动同步 <button type="button" class="sd-more">详情</button><span class="sd-more-body">关掉本机页面，服务端照旧检测、照旧往钉钉 / 企微 / Telegram 推送。流地址 / 区域 / 凭据 / 人脸库会自动同步，不用手改 server/config.json。</span></em>
       </span>
       <span class="switch" :class="{ on: opts.backend && opts.backend.enabled }" @click="toggleBackend"></span>
     </label>
@@ -18,8 +17,7 @@
       <div class="opt col">
         <span>
           <strong>服务地址</strong>
-          <em>运行 <code>npm run server</code> 后的服务地址；手机 / 手表端填局域网 IP</em>
-          <button type="button" class="sd-more">详情</button><span class="sd-more-body">电脑上填 http://127.0.0.1:8787；手机 / 手表端要填 Mac 的局域网 IP（如 http://10.0.0.12:8787），不要填 localhost。</span>
+          <em>运行 <code>npm run server</code> 后的服务地址；手机 / 手表端填局域网 IP <button type="button" class="sd-more">详情</button><span class="sd-more-body">电脑上填 http://127.0.0.1:8787；手机 / 手表端要填 Mac 的局域网 IP（如 http://10.0.0.12:8787），不要填 localhost。</span></em>
         </span>
         <input
           class="field wide"
@@ -31,8 +29,7 @@
       <div class="opt col">
         <span>
           <strong>ffmpeg 路径（可选）</strong>
-          <em>仅拉流失败（H.265）时需要；填 7+ 的 ffmpeg 路径或放进 PATH</em>
-          <button type="button" class="sd-more">详情</button><span class="sd-more-body">后端解码用 ffmpeg。市面平台的 H.265 常用「增强型 FLV」，npm 自带的 6.0 解不了（表现为各路「拉流失败」），需要 7 以上。装好后填这里或放进系统 PATH，重启后端服务生效。</span>
+          <em>仅拉流失败（H.265）时需要；填 7+ 的 ffmpeg 路径或放进 PATH <button type="button" class="sd-more">详情</button><span class="sd-more-body">后端解码用 ffmpeg。市面平台的 H.265 常用「增强型 FLV」，npm 自带的 6.0 解不了（表现为各路「拉流失败」），需要 7 以上。装好后填这里或放进系统 PATH，重启后端服务生效。</span></em>
         </span>
         <input
           class="field wide"
