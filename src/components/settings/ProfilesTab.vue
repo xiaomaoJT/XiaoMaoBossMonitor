@@ -5,7 +5,7 @@
       <h3>配置方案</h3>
       <span class="state-chip">{{ profiles.length ? `${profiles.length} 套已保存` : '尚未保存' }}</span>
     </div>
-    <p class="hint">把当前配置存成一套「方案」，换场景一键切换（如「白天值守」/「夜间布防」）；也能导出 / 导入 .json。</p>
+    <p class="hint">存成方案，换场景一键切换；支持导入 / 导出 .json。</p>
 
     <div class="opt col">
       <span>

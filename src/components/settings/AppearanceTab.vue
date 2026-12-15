@@ -8,9 +8,7 @@
         {{ currentLayoutLabel }}
       </span>
     </div>
-    <p class="hint">
-      顶部工具栏只显示当前布局名称，切换布局都在这里。选一个预设网格，或切到「自定义摆放」后自己拖动、拉伸每一路画面（位置与大小会自动记住）。
-    </p>
+    <p class="hint">选预设布局，或切到「自定义摆放」拖放每一路，位置自动记住。</p>
 
     <div class="layout-grid">
       <button
@@ -40,9 +38,7 @@
         <button class="btn small" @click="resetFreeLayout">重置为网格</button>
       </div>
     </template>
-    <p class="hint" v-else>
-      提示：切到「自定义摆放」后，每一路画面都可以单独拖动和拉伸，适合主次分明的大屏。
-    </p>
+    <p class="hint" v-else>切到「自定义摆放」后可单独拖动、拉伸每一路。</p>
 
     <div class="divider"></div>
 
@@ -53,10 +49,7 @@
         {{ opts.alert && opts.alert.topNotify !== false ? '已开启' : '已关闭' }}
       </span>
     </div>
-    <p class="hint">
-      报警瞬间弹出的那张带缩略图的卡片停靠在哪个角。默认左上角 —— 顶栏下方不压画面。
-      靠上的位置会自动让开顶栏。
-    </p>
+    <p class="hint">通知卡片停在哪个角，默认左上角不压画面。<button type="button" class="sd-more">详情</button><span class="sd-more-body">靠上的位置会自动让开顶栏。</span></p>
 
     <div class="opt">
       <span>
@@ -116,11 +109,7 @@
     <div class="block-head">
       <h3>界面主题</h3>
     </div>
-    <p class="hint">
-      点击立即生效并自动保存。
-      <template v-if="native">「自动」会跟随 iOS 系统的深色模式，在亮色 / 暗黑之间自动切换。</template>
-      <template v-else>「自动」跟随系统仅在 iOS App 内提供。</template>
-    </p>
+    <p class="hint">点选即生效并自动保存。<button type="button" class="sd-more">详情</button><span class="sd-more-body"><template v-if="native">「自动」跟随 iOS 深色模式，在亮色 / 暗黑间切换。</template><template v-else>「自动」跟随系统仅在 iOS App 内提供。</template></span></p>
 
     <div class="opt col">
       <span>
@@ -142,7 +131,7 @@
       </div>
     </div>
 
-    <p class="hint">液态 = 默认毛玻璃质感；暗黑 = 中性纯黑、OLED 省电；亮色 = 适合白天强光。</p>
+    <p class="hint">液态 = 毛玻璃；暗黑 = 纯黑省电；亮色 = 强光下清楚。</p>
   </section>
 </template>
 

@@ -7,7 +7,7 @@
         {{ opts.statusAlerts.enabled ? '已启用' : '未启用' }}
       </span>
     </div>
-    <p class="hint">监听通道拉流失败 / 长时间连不上时推异常通知，恢复时也通知；这里是总开关，下方可按渠道勾选。</p>
+    <p class="hint">拉流失败或长时间连不上时推异常通知，恢复也通知。<button type="button" class="sd-more">详情</button><span class="sd-more-body">这里是总开关，下方可按渠道勾选。</span></p>
 
     <label class="opt">
       <span>
@@ -61,7 +61,7 @@
         {{ opts.patrol.enabled ? `每 ${opts.patrol.intervalMinutes} 分钟` : '未启用' }}
       </span>
     </div>
-    <p class="hint">定时汇总所有监控状态成一条报告：哪些正常、哪些连不上，及逐通道功能开关状态。</p>
+    <p class="hint">定时推一条状态报告：谁正常、谁连不上。</p>
 
     <label class="opt">
       <span>

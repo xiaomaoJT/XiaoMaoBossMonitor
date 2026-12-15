@@ -119,8 +119,7 @@
         {{ autoPlayIds.length ? `已指定 ${autoPlayIds.length} 路` : '按前 N 路' }}
       </span>
     </div>
-    <p class="hint">手动指定哪几路同时播放：勾选后只播这几路，顺序即优先级；清空即恢复「按前 N 路」。</p>
-    <details class="sd-example"><summary>说明</summary>仍受「同时解码路数上限」约束，超出上限的自动顺延到下次。</details>
+    <p class="hint">勾选后只播这几路，顺序即优先级；清空恢复「按前 N 路」。<button type="button" class="sd-more">详情</button><span class="sd-more-body">仍受「同时解码路数上限」约束，超出上限的自动顺延到下次。</span></p>
     <div class="pick-grid">
       <button
         v-for="cam in cams"

@@ -3,7 +3,7 @@
     点遮罩空白处关闭。判定逻辑见 onMaskClick()：触屏上一次触摸可能产生不止一次 click，
     直接绑 @click.self 会让抽屉「闪一下就关」（iOS 必现），所以加了静默期 + 按下配对两道闸。
   -->
-  <div class="mask sd-scope" @pointerdown.self="onMaskDown" @click.self="onMaskClick">
+  <div class="mask sd-scope" @pointerdown.self="onMaskDown" @click.self="onMaskClick" @click="onMoreClick">
     <aside class="drawer">
       <header class="drawer-head">
         <h2>监控配置</h2>
@@ -621,6 +621,15 @@ function onMaskClick() {
   //        若把「没按下」也判成非法，遮罩就永远关不掉了。
   if (maskDownAt && now - maskDownAt > 1200) return
   emit('close')
+}
+
+/* §5.252：描述后的「详情」是裸按钮，点一下只切紧跟其后的详情块。
+   用事件委托而不是每个按钮绑一次：设置页按 tab 切换会整块换 DOM。 */
+function onMoreClick(e) {
+  const btn = e.target.closest?.('.sd-more')
+  if (!btn) return
+  const body = btn.nextElementSibling
+  if (body?.classList.contains('sd-more-body')) body.classList.toggle('open')
 }
 
 /* ---------- 分类导航 ---------- */

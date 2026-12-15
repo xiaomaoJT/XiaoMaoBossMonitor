@@ -7,7 +7,7 @@
         {{ zoneAnyOn ? '已启用' : '未启用' }}
       </span>
     </div>
-    <p class="hint">零额外模型，靠人形轨迹判断。前提：「检测识别」页的人形识别（AI）已开；在画面上点「虚线框」拖拽绘制区域。</p>
+    <p class="hint">靠人形轨迹判断，需先开人形识别；在画面上拖「虚线框」画区域。</p>
 
     <label class="opt">
       <span>
@@ -29,10 +29,10 @@
       <span>
         <strong>走入 / 走出短窗去重</strong>
         <em>窗口内同区域相反方向只播报首条，避免一次进出连推两条</em>
-        <details class="sd-example"><summary>示例</summary>
+        <button type="button" class="sd-more">详情</button><span class="sd-more-body">
           去重设为 3 秒：某人走入后 3 秒内又走出，只播报「走入」；事件记录与人员流向不受影响。
           设为「关」则两条都报。逐区域还能在上面区域行里单独覆盖这个值。
-        </details>
+        </span>
       </span>
       <select class="field mini" v-model.number="opts.zone.dedupSec">
         <option :value="0">关</option>
@@ -111,7 +111,7 @@
       <span>
         <strong>统计推送间隔</strong>
         <em>定时播报的间隔，别设太密以免淹没报警</em>
-        <details class="sd-example"><summary>示例</summary>每 6 小时推一条当日累计人次；这是定时汇报，不是即时报警，画面里没人也会照推。</details>
+        <button type="button" class="sd-more">详情</button><span class="sd-more-body">每 6 小时推一条当日累计人次；这是定时汇报，不是即时报警，画面里没人也会照推。</span>
       </span>
       <select class="field mini" v-model.number="countIntervalPicked">
         <option v-for="o in countIntervalChoices" :key="o.value" :value="o.value">{{ o.label }}</option>
@@ -122,13 +122,13 @@
       <span>
         <strong>已圈定区域（{{ zoneRows.length }}）</strong>
         <em>在画面上点「更多操作 → 进出 / 徘徊区域」拖拽新增；下方按通道显示画面快照</em>
-        <details class="sd-example"><summary>推送三级开关与区域状态</summary>
+        <button type="button" class="sd-more">详情</button><span class="sd-more-body">
           全局总闸：上方「走入区域 / 走出区域」；逐区域：每行「走入推 / 走出推」；逐边：点「四边」展开后每条边各方向 —— 三级都开才推，关掉只停提醒、计数照常。
           通道级总闸在各路画面「更多操作 → 走入/走」，关掉整路不再产进出事件。
           「仅流向」区域只供人员流向配对，不再上报走入 / 走出 / 徘徊，也不计入人员计数与驻留统计。
           「四边」可把「上边 / 下边」等改成业务名（如「西门」），文案会写「从「西门」走入」。
           「已禁用」保留划线与全部细分设置，只是不产事件、不计数、不喂流向，随时可恢复。
-        </details>
+        </span>
       </span>
       <div class="zone-groups" v-if="zoneRows.length">
         <section class="zone-group" v-for="g in zoneGroups" :key="g.camId">
@@ -287,7 +287,7 @@
           </div>
         </section>
       </div>
-      <p class="hint tight" v-else>还没有圈定任何区域。区域规则加上去之后，进入 / 离开 / 徘徊才会有事件。</p>
+      <p class="hint tight" v-else>还没有区域；加规则后才有进入 / 离开 / 徘徊事件。</p>
     </div>
 
         

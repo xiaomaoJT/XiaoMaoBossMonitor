@@ -7,7 +7,7 @@
         {{ opts.pose.enabled ? '已启用' : '未启用' }}
       </span>
     </div>
-    <p class="hint">YOLOv8n-pose 17 关键点，WebGPU 下每帧约 48ms；无 WebGPU 会慢 5~10 倍，不建议开。前提是「检测识别」页的人形识别（AI）已开。</p>
+    <p class="hint">姿态用 YOLOv8n-pose 17 点，需先开人形识别。<button type="button" class="sd-more">详情</button><span class="sd-more-body">WebGPU 下每帧约 48ms；无 WebGPU 会慢 5~10 倍，不建议开。</span></p>
 
     <label class="opt">
       <span>

@@ -1497,30 +1497,30 @@
   color: var(--text-dim-2);
 }
 
-/* §5.251 可收起的示例说明：描述精简后，复杂的细节收进这里，默认收起。
-   原生 details/summary，无需 JS；收起时只占一行「示例」，展开才看长文。 */
-.sd-scope details.sd-example{
-  margin-top: 5px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--text-dim-2);
-}
-.sd-scope details.sd-example > summary{
-  display: inline-block;
+/* §5.252 描述后内联「详情」文字按钮：默认收起，点击展开细节。
+   <details> 在 Chrome 里会被强制换行，做不到跟在描述后面，所以用裸按钮 + 隐藏块。 */
+.sd-scope .sd-more{
+  display: inline;
+  margin-left: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text-strong, var(--accent));
+  font: inherit;
+  font-weight: 500;
+  line-height: inherit;
   cursor: pointer;
-  list-style: none;
-  padding: 1px 7px;
-  border-radius: 6px;
-  color: var(--text-dim);
-  background: color-mix(in srgb, var(--tint) 5%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tint) 10%, transparent);
-  user-select: none;
+  white-space: nowrap;
 }
-.sd-scope details.sd-example > summary::-webkit-details-marker{ display: none; }
-.sd-scope details.sd-example > summary::before{ content: '▸ '; }
-.sd-scope details.sd-example[open] > summary::before{ content: '▾ '; }
-.sd-scope details.sd-example > summary:hover{ color: var(--text); }
-.sd-scope details.sd-example[open] > summary{ margin-bottom: 6px; }
+.sd-scope .sd-more::before{ content: '· '; }
+.sd-scope .sd-more:hover{ text-decoration: underline; }
+.sd-scope .sd-more-body{ display: none; }
+.sd-scope .sd-more-body.open{
+  display: block;
+  margin-top: 6px;
+  color: var(--text-dim-2);
+  line-height: 1.6;
+}
 
 .sd-scope .cam-list{
   display: flex;

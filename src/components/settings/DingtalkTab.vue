@@ -7,11 +7,7 @@
         {{ opts.dingtalk.enabled ? '已启用' : '未启用' }}
       </span>
     </div>
-    <p class="hint">报警时经钉钉群机器人推送（支持加签）。本页设置只作用于钉钉，其它渠道在各标签页独立配置。</p>
-    <details class="sd-example"><summary>部署与图片说明</summary>
-      钉钉接口不带跨域头，默认经本地代理转发；生产部署请在 Nginx 等反向代理上做同样转发，或改用后端中转。
-      钉钉的 markdown 图片必须是公网 http 地址，消息里的原图统一指向 Telegram 那条消息——所以启用钉钉时会自动一起启用 TG。
-    </details>
+    <p class="hint">报警走钉钉群机器人（支持加签），本页只管钉钉。<button type="button" class="sd-more">详情</button><span class="sd-more-body">钉钉接口不带跨域头，默认经本地代理转发；生产部署请在 Nginx 等反代上做同样转发，或用后端中转。markdown 图片须公网 http，原图统一指向 Telegram 那条消息，故启用钉钉会自动启用 TG。</span></p>
 
     <label class="opt">
       <span>
@@ -143,17 +139,10 @@
       </select>
     </div>
 
-    <p class="hint" v-if="dt.screenshotMode === 'tg'">
-      钉钉消息里不放图片，末尾固定附一条「点击查看事件原图」的链接，
-      点开直接跳到 Telegram 里那条报警看原图——不需要图床、也不重复上传。
-      <br />本次没推 Telegram 时，会退而给出群链接，照样能点进去看。
-    </p>
+    <p class="hint" v-if="dt.screenshotMode === 'tg'">钉钉消息不放图，末尾附「点击查看事件原图」链接。<button type="button" class="sd-more">详情</button><span class="sd-more-body">点开跳到 Telegram 那条报警看原图，无需图床也不重复上传；本次没推 TG 时退而给出群链接。</span></p>
 
     <template v-if="dt.screenshotMode === 'litterbox'">
-      <p class="hint">
-        把截图上传到 litterbox.catbox.moe（免费、无需注册、国内可直连）后，
-        把返回的图片地址嵌进钉钉消息。上传在本机完成，一次报警只上传一张。
-      </p>
+      <p class="hint">截图上传 litterbox 后把图片地址嵌进消息。<button type="button" class="sd-more">详情</button><span class="sd-more-body">免费、无需注册、国内可直连；本机上传，一次报警只传一张。</span></p>
       <div class="opt">
         <span>
           <strong>图片保留时长</strong>
@@ -327,7 +316,7 @@
     </div>
     <div class="hint">
       关键事件可再单独发到<b>另一个钉钉机器人</b>，日常群刷屏或夜间静默时也收得到。
-      <details class="sd-example"><summary>说明</summary>另配一个 Webhook 和加签密钥即可。「静默结束 / 静默汇总 / 人脸命中 / 待录入满库」同时仍走上面的日常推送，这里只是再发一份到另一个群。</details>
+      <button type="button" class="sd-more">详情</button><span class="sd-more-body">另配一个 Webhook 和加签密钥即可。「静默结束 / 静默汇总 / 人脸命中 / 待录入满库」同时仍走上面的日常推送，这里只是再发一份到另一个群。</span>
     </div>
 
     <label class="opt">

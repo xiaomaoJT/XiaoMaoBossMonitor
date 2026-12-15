@@ -7,8 +7,7 @@
         {{ wc.enabled ? (wc.webhook ? '已启用' : '缺 Webhook') : '未启用' }}
       </span>
     </div>
-    <p class="hint">报警截图直接发进群（无需图床），可与钉钉 / Telegram 同时开启。</p>
-    <details class="sd-example"><summary>图片说明</summary>企业微信机器人支持 image 消息收 base64 + md5，截图直接发群。开启后会一并启用 TG，消息末尾附 Telegram 链接，点开看未压缩原图。</details>
+    <p class="hint">截图直接发进群，无需图床，可与其它渠道同开。<button type="button" class="sd-more">详情</button><span class="sd-more-body">企微 image 消息收 base64 + md5；开启后会一并启用 TG，消息末尾附 Telegram 链接看未压缩原图。</span></p>
 
     <label class="opt">
       <span>
@@ -73,16 +72,7 @@
     </div>
 
     <template v-if="wc.screenshotMode === 'tg' || wc.screenshotMode === 'litterbox'">
-      <p class="hint">
-        企业微信的 markdown 不支持图片语法，所以这里只能在文字消息里放一条
-        「点击查看截图」的链接。
-        <template v-if="wc.screenshotMode === 'tg'">
-          链接指向 Telegram 里那条报警消息，点开就能看原图。
-        </template>
-        <template v-else>
-          链接由 litterbox 图床上传后返回（国内可直连，最长 72 小时有效）。
-        </template>
-      </p>
+      <p class="hint">企微消息里放「点击查看截图」链接。<button type="button" class="sd-more">详情</button><span class="sd-more-body">企微 markdown 不支持图片语法。<template v-if="wc.screenshotMode === 'tg'">链接指向 Telegram 那条报警，点开看原图。</template><template v-else>链接由 litterbox 图床返回，国内可直连，最长 72 小时。</template></span></p>
       <div class="opt" v-if="wc.screenshotMode === 'litterbox'">
         <span>
           <strong>图片保留时长</strong>
@@ -162,7 +152,7 @@
     </div>
     <div class="hint">
       关键事件可再单独发到<b>另一个企业微信机器人</b>，与日常推送互不干扰。
-      <details class="sd-example"><summary>说明</summary>「静默结束 / 静默汇总 / 人脸命中 / 待录入满库」这几类关键事件，同时仍走上面的日常推送，这里只是再发一份到另一个群。企微没有独立的加签密钥，Webhook 地址里 key= 那串就是加密密钥，填一个不同的 Webhook 即可。</details>
+      <button type="button" class="sd-more">详情</button><span class="sd-more-body">「静默结束 / 静默汇总 / 人脸命中 / 待录入满库」这几类关键事件，同时仍走上面的日常推送，这里只是再发一份到另一个群。企微没有独立的加签密钥，Webhook 地址里 key= 那串就是加密密钥，填一个不同的 Webhook 即可。</span>
     </div>
 
     <label class="opt">

@@ -7,10 +7,7 @@
         {{ tg.enabled ? '已启用' : '未启用' }}
       </span>
     </div>
-    <p class="hint">报警截图统一由 Telegram 发送（可直接上传文件，无需图床）；钉钉 / 企微开着时会自动保持启用。</p>
-    <details class="sd-example"><summary>为什么自动启用</summary>
-      Telegram 是图片与原图链接的承载通道：钉钉的 markdown 图片须是公网 http 地址，本地部署基本做不到。关掉 TG 后，钉钉 / 企微的消息里只剩「已记录在本地」，看不到图也点不开原图。
-    </details>
+    <p class="hint">截图统一由 Telegram 发送，无需图床。<button type="button" class="sd-more">详情</button><span class="sd-more-body">钉钉 markdown 图片须公网 http，本地部署做不到，故钉钉 / 企微开启时会自动保持 TG；关掉 TG 后它们只剩「已记录在本地」，看不到图。</span></p>
 
     <label class="opt">
       <span>
@@ -204,12 +201,7 @@
         </label>
 
         <div class="sub-label mt">接收人</div>
-        <p class="hint tight">
-          默认包含「远程控制 → 授权用户」里的所有人，下面可以再补<b>别人的用户 id</b>。
-          <br />
-          ⚠️ 接收人<b>必须先在 Telegram 里私聊机器人发过一条消息</b>，
-          否则机器人无法主动发起会话（会报 chat not found）—— 这是 Telegram 的限制，不是配置问题。
-        </p>
+        <p class="hint tight">接收人默认含授权用户，可再补 id。<button type="button" class="sd-more">详情</button><span class="sd-more-body">接收人必须先私聊机器人发过一条消息，否则机器人无法主动会话（chat not found），这是 Telegram 限制。</span></p>
         <div class="id-list">
           <span class="id-chip" v-for="(id, i) in tg.directPush.chatIds" :key="'dp-' + i">
             <code>{{ id }}</code>
@@ -326,10 +318,7 @@
       <template v-if="tg.remote.enabled">
         <!-- ---------- 安全：授权用户 ---------- -->
         <div class="sub-label">授权用户</div>
-        <p class="hint tight">
-          只有这些 <b>Telegram 用户 id</b> 发的指令才会被执行，其它人一律忽略（连回执都不给）。
-          群里发的一律不理会。在 Telegram 里找 <b>@userinfobot</b> 可查自己的 id。
-        </p>
+        <p class="hint tight">只有这里的 id 能下发指令，其它人忽略。<button type="button" class="sd-more">详情</button><span class="sd-more-body">群里发的一律不理；找 <b>@userinfobot</b> 可查自己的 id。</span></p>
         <div class="id-list">
           <span class="id-chip" v-for="(id, i) in tg.remote.allowUserIds" :key="i">
             <code>{{ id }}</code>
@@ -364,10 +353,7 @@
 
         <!-- ---------- 静默查岗（/duty）调参 ---------- -->
         <div class="sub-label mt">静默查岗</div>
-        <p class="hint tight">
-          静默期间私聊机器人发 <code>/duty</code>，会把「静默开始到现在」积压的事件汇总推过来，
-          并把区间内<b>所有截图</b>逐张发过去；再发一次只看上次查岗之后的新事件。
-        </p>
+        <p class="hint tight">静默时发 <code>/duty</code> 查岗，汇总积压事件并逐张发截图。<button type="button" class="sd-more">详情</button><span class="sd-more-body">再发一次只看上次查岗后的新事件。</span></p>
         <div class="opt">
           <span>
             <strong>单次截图张数上限</strong>
@@ -391,9 +377,7 @@
 
         <!-- ---------- 指令清单 ---------- -->
         <div class="sub-label mt">可用指令</div>
-        <p class="hint tight">
-          已注册到 TG 的命令菜单 —— 在聊天框输入 <code>/</code> 就会自动弹出候选，不用背。
-        </p>
+        <p class="hint tight">命令已注册菜单，输入 <code>/</code> 自动弹出候选。</p>
 
         <!--
           /silent、/until 的默认静默渠道。

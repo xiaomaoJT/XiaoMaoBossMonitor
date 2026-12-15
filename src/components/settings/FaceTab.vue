@@ -10,7 +10,7 @@
         <span class="state-chip" :class="gpuReady ? 'ready' : ''">{{ gpuText }}</span>
       </span>
     </div>
-    <p class="hint">识别到已录入的人用姓名播报与推送，并输出性别 / 年龄、口罩 / 眼镜属性。前提是「检测识别」页的人形识别（AI）已开。</p>
+    <p class="hint">需先开人形识别；命中已录入的人用姓名播报。<button type="button" class="sd-more">详情</button><span class="sd-more-body">同时输出性别 / 年龄、口罩 / 眼镜属性。</span></p>
 
     <label class="opt">
       <span>
@@ -73,9 +73,7 @@
             静默时段
             <em class="live-tag" v-if="fsActiveNow">当前生效</em>
           </div>
-          <p class="hint tight">
-            手动输入时间（如 22:00），结束早于开始视为跨零点。可配多个时段。
-          </p>
+          <p class="hint tight">可配多个时段，结束早于开始即跨零点。</p>
           <div class="fs-slots">
             <div class="fs-slot-row" v-for="(s, i) in fsCfg.slots" :key="i">
               <span class="fs-idx">{{ i + 1 }}</span>
@@ -109,9 +107,7 @@
           </div>
 
           <div class="sub-label mt">静默的人脸组</div>
-          <p class="hint tight">
-            勾选要静默的人（来自下方人脸库的名字）。一个都不勾 = 不静默任何人。
-          </p>
+          <p class="hint tight">勾选要静默的人；不勾 = 不静默。</p>
           <div class="ch-pick" v-if="faceGroups.length">
             <label class="chip" v-for="g in faceGroups" :key="g.key" :class="{ on: fsCfg.groups.includes(g.name) }">
               <input type="checkbox" :value="g.name" v-model="fsCfg.groups" /> {{ g.name }}
@@ -990,12 +986,12 @@
           </div>
           <!-- 名字这件事必须说透：推送里叫什么，取决于这几条的**名字是否统一** -->
           <div class="hint tight" v-if="selectedGroup.sameName === false">
-            这 {{ selectedGroup.count }} 条名字不统一，推送按命中的那条叫；点「改名」可统一。
-            <details class="sd-example"><summary>说明</summary>当前名字：{{ selectedGroup.names.join(' / ') }}。同名后不管哪个角度都推同一个名字。<template v-if="splitNames(selectedGroup).length >= 2">如果其实是**两个人**（只是长得像被并到了一起），用人脸库标题处的「一键拆分（全部不同名）」，两人各自成卡、推送也各叫各的名；拆分后新录入的同名样本同样受保护。</template></details>
+            这 {{ selectedGroup.count }} 条名字不统一，推送按命中的叫；点「改名」统一。
+            <button type="button" class="sd-more">详情</button><span class="sd-more-body">当前名字：{{ selectedGroup.names.join(' / ') }}。同名后不管哪个角度都推同一个名字。<template v-if="splitNames(selectedGroup).length >= 2">如果其实是**两个人**（只是长得像被并到了一起），用人脸库标题处的「一键拆分（全部不同名）」，两人各自成卡、推送也各叫各的名；拆分后新录入的同名样本同样受保护。</template></span>
           </div>
           <div class="hint tight" v-else>
-            这几条同名，推送里都用「{{ selectedGroup.name }}」；改名会一起改。
-            <details class="sd-example"><summary>合并说明</summary>勾选想合并的角度样本，点「合并为一条」把特征平均成一条，适合同一角度拍重了的去重、腾名额；<b>不同角度的样本建议保持不勾选</b>——识别时逐条取最高相似度，角度留得全更容易命中。</details>
+            这几条同名，推送都用「{{ selectedGroup.name }}」；改名一起改。
+            <button type="button" class="sd-more">详情</button><span class="sd-more-body">勾选想合并的角度样本，点「合并为一条」把特征平均成一条，适合同一角度拍重了的去重、腾名额；<b>不同角度的样本建议保持不勾选</b>——识别时逐条取最高相似度，角度留得全更容易命中。</span>
           </div>
         </div>
 

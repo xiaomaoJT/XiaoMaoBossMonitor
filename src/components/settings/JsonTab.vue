@@ -17,8 +17,7 @@
         <span class="state-chip" :class="jsonOk ? 'ready' : 'danger'">{{ jsonOk ? 'JSON 合法' : 'JSON 有误' }}</span>
       </span>
     </div>
-    <p class="hint">直接编辑整份配置的 JSON，改完点「保存并应用」。<b>文本含推送凭据，别外传。</b></p>
-    <details class="sd-example"><summary>说明</summary>保存时按「载入配置文件」的同一条链路校验：不认识的键丢弃、缺的补默认。与表单页共用局部副本，两边改动互相可见。</details>
+    <p class="hint">直接编辑整份 JSON，改完点「保存并应用」。<b>含凭据，别外传。</b><button type="button" class="sd-more">详情</button><span class="sd-more-body">保存走「载入配置文件」同一条校验：不认识的键丢弃、缺的补默认；与表单页共用副本。</span></p>
 
     <!-- 工具栏：格式化 / 复制 / 重新载入 -->
     <div class="json-toolbar">

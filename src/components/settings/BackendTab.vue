@@ -10,7 +10,7 @@
       <span>
         <strong>启用后端检测</strong>
         <em>开启后本机停掉 AI 检测，改由后端服务检测与推送；配置自动同步</em>
-        <details class="sd-example"><summary>说明</summary>关掉本机页面，服务端照旧检测、照旧往钉钉 / 企微 / Telegram 推送。流地址 / 区域 / 凭据 / 人脸库会自动同步，不用手改 server/config.json。</details>
+        <button type="button" class="sd-more">详情</button><span class="sd-more-body">关掉本机页面，服务端照旧检测、照旧往钉钉 / 企微 / Telegram 推送。流地址 / 区域 / 凭据 / 人脸库会自动同步，不用手改 server/config.json。</span>
       </span>
       <span class="switch" :class="{ on: opts.backend && opts.backend.enabled }" @click="toggleBackend"></span>
     </label>
@@ -19,7 +19,7 @@
         <span>
           <strong>服务地址</strong>
           <em>运行 <code>npm run server</code> 后的服务地址；手机 / 手表端填局域网 IP</em>
-          <details class="sd-example"><summary>示例</summary>电脑上填 http://127.0.0.1:8787；手机 / 手表端要填 Mac 的局域网 IP（如 http://10.0.0.12:8787），不要填 localhost。</details>
+          <button type="button" class="sd-more">详情</button><span class="sd-more-body">电脑上填 http://127.0.0.1:8787；手机 / 手表端要填 Mac 的局域网 IP（如 http://10.0.0.12:8787），不要填 localhost。</span>
         </span>
         <input
           class="field wide"
@@ -32,7 +32,7 @@
         <span>
           <strong>ffmpeg 路径（可选）</strong>
           <em>仅拉流失败（H.265）时需要；填 7+ 的 ffmpeg 路径或放进 PATH</em>
-          <details class="sd-example"><summary>为什么需要</summary>后端解码用 ffmpeg。市面平台的 H.265 常用「增强型 FLV」，npm 自带的 6.0 解不了（表现为各路「拉流失败」），需要 7 以上。装好后填这里或放进系统 PATH，重启后端服务生效。</details>
+          <button type="button" class="sd-more">详情</button><span class="sd-more-body">后端解码用 ffmpeg。市面平台的 H.265 常用「增强型 FLV」，npm 自带的 6.0 解不了（表现为各路「拉流失败」），需要 7 以上。装好后填这里或放进系统 PATH，重启后端服务生效。</span>
         </span>
         <input
           class="field wide"
@@ -64,7 +64,7 @@
           <strong>从后端拉取</strong>
           <em>把后端那份配置整体取回本机（通道 / 区域 / 凭据 / 人脸库）</em>
           <b :class="behindBackend ? 'err-text' : 'ok-text'">本机 {{ localRevText }} · 后端 {{ syncRevText }}</b>
-          <details class="sd-example"><summary>什么时候用</summary>换机器 / 重装 / 清了浏览器数据后本机是空的，点这里取回后端配置，不用重配一遍。以后端为准，本机这份会被替换。</details>
+          <button type="button" class="sd-more">详情</button><span class="sd-more-body">换机器 / 重装 / 清了浏览器数据后本机是空的，点这里取回后端配置，不用重配一遍。以后端为准，本机这份会被替换。</span>
           <em v-if="behindBackend" class="err-text">
             ⚠️ 后端配置比本机新（别的设备改过）。点右边按钮以它为准，本机这份会被替换。
           </em>

@@ -4,14 +4,12 @@
     <div class="block-head">
       <h3>报警提醒方式</h3>
     </div>
-    <p class="hint">
-      检测到有人活动时，用这些方式第一时间提醒你（网页可以直接放在后台，切到别的窗口也能收到通知）。
-    </p>
+    <p class="hint">有人活动时第一时间提醒，页面放后台也能收到。<button type="button" class="sd-more">详情</button><span class="sd-more-body">切到别的窗口时仍可收到系统通知；下面几种方式可多选。</span></p>
 
     <label class="opt">
       <span>
         <strong>左上角弹出通知</strong>
-        <em>报警时在大屏左上角弹出简要通知卡片，10 秒后自动消失，点击可定位到该画面</em>
+        <em>报警时左上角弹卡片，10 秒后消失，点击定位到画面</em>
       </span>
       <span class="switch" :class="{ on: opts.alert.topNotify }" @click="opts.alert.topNotify = !opts.alert.topNotify"></span>
     </label>
@@ -108,10 +106,7 @@
           定时静默时段
           <em v-if="activeSlotLabel" class="live-tag">当前生效 {{ activeSlotLabel }}</em>
         </div>
-        <p class="hint tight">
-          可配多个时段（如夜里 + 午休），每个时段在结束时刻各发一条汇总。
-          结束时间早于开始时间视为跨零点（例如 19:00 ~ 08:00）。
-        </p>
+        <p class="hint tight">可配多个时段，结束时各推一条汇总。<button type="button" class="sd-more">详情</button><span class="sd-more-body">结束早于开始即跨零点（19:00 ~ 08:00）。</span></p>
 
         <div class="slot-list">
           <SilentSlotRow
@@ -140,12 +135,7 @@
             <input type="checkbox" value="tg" v-model="opts.silent.channels" /> TG
           </label>
         </div>
-        <p class="hint tight">
-          这一排只管<b>上面的定时时段</b>（夜间 / 午休那一场）。
-          从手机远程下发 <code>/silent</code>、<code>/until</code> 默认静默哪几端，
-          在「Telegram 推送 → 远程控制 → 可用指令」里单独配 —— 两者互不影响，
-          默认值也不一样（那边默认只静默钉钉 + 企微）。
-        </p>
+        <p class="hint tight">这里只管定时时段，远程指令的静默端另行配置。<button type="button" class="sd-more">详情</button><span class="sd-more-body">远程 <code>/silent</code>、<code>/until</code> 默认静默哪几端，在「Telegram 推送 → 远程控制 → 可用指令」里配；两者互不影响，默认值也不同（那边默认只静默钉钉 + 企微）。</span></p>
 
         <!-- ---------- 工作日历（决定工作日 / 放假日，供时段作用域分流） ---------- -->
         <!--
@@ -159,10 +149,7 @@
           <em class="cal-arrow">{{ calOpen ? '▴ 收起' : '▾ 展开' }}</em>
         </div>
         <template v-if="calOpen">
-        <p class="hint tight">
-          给上面的每个时段选「仅工作日 / 仅放假日」，就能让工作日和休息日用不同的免打扰时段
-          （例如工作日夜里静默、周末全天静默）。放假日 = 周末 + 法定假日；调休补班日算工作日。
-        </p>
+        <p class="hint tight">给时段选工作日 / 放假日即可分流。<button type="button" class="sd-more">详情</button><span class="sd-more-body">放假日 = 周末 + 法定假日，调休补班算工作日；例如工作日夜里静默、周末全天静默。</span></p>
         <div class="cal-block">
           <div class="cal-row">
             <span class="cal-k">周模式</span>
@@ -239,10 +226,10 @@
           <span>
             <strong>免打扰开始 / 结束时都推送提醒</strong>
             <em>进入 / 退出时段各推一条提醒，结束时附本时段报警汇总</em>
-            <details class="sd-example"><summary>示例</summary>
+            <button type="button" class="sd-more">详情</button><span class="sd-more-body">
               进入时段推「已开启」（时长、结束时间，期间照常统计）；结束时推「已结束」+ 报警汇总，零报警也推。
               提醒发到已配置的钉钉 / 企微 / TG；下面的「试发」按钮只发到勾选的渠道，方便单测。
-            </details>
+            </span>
           </span>
           <label class="opt-inline">
             <span
@@ -278,10 +265,10 @@
         <!-- 硬静默（远程 /until 下发）与本地临时静默是两档语义，必须在这里讲明白，
              否则用户在设置页只看到「静默中」，不知道会连人脸命中一起吞掉 -->
         <p class="hint tight" v-if="tempActive && tempInfo.hard">
-          远程 <code>/until</code> 的全局静默：<b>所有事件都不推</b>（含关键事件），到点推汇总。提前取消点「结束并立即汇总」或发 <code>/resume</code>。
+          远程全局静默：所有事件都不推（含关键事件），到点汇总。<button type="button" class="sd-more">详情</button><span class="sd-more-body">点「结束并立即汇总」或发 <code>/resume</code> 可提前取消。</span>
         </p>
         <p class="hint tight" v-else>
-          临时排查用：选时长或指定"静默到几点"，到点自动汇总，优先级高于定时静默。
+          临时静默：到点自动汇总，优先于定时静默。
         </p>
 
         <template v-if="!tempActive">

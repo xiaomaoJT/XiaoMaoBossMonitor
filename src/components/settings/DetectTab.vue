@@ -5,7 +5,7 @@
       <h3>实时智能分析</h3>
       <span class="state-chip" :class="aiState">{{ aiStateText }}</span>
     </div>
-    <p class="hint">移动检测是本地帧差（几乎不占资源）；人形识别用本地 YOLO11，独立线程不拖慢界面。圈选区域请在画面上点「虚线框」拖拽。</p>
+    <p class="hint">移动检测用帧差，人形识别用本地 YOLO11；圈区域点「虚线框」拖。<button type="button" class="sd-more">详情</button><span class="sd-more-body">帧差几乎不占资源，YOLO11 独立线程不拖慢界面。</span></p>
 
     <label class="opt">
       <span>
@@ -104,7 +104,7 @@
       <span>
         <strong>GPU 加速（WebGPU）</strong>
         <em>走显卡推理、几乎不占 CPU；若推理崩溃可关掉改用 CPU</em>
-        <details class="sd-example"><summary>何时关掉</summary>个别 Windows 显卡 / 驱动组合会报 memory access out of bounds（推理线程崩、人形框全没）。遇到就关掉改 CPU 推理，慢一点但稳定。</details>
+        <button type="button" class="sd-more">详情</button><span class="sd-more-body">个别 Windows 显卡 / 驱动组合会报 memory access out of bounds（推理线程崩、人形框全没）。遇到就关掉改 CPU 推理，慢一点但稳定。</span>
       </span>
       <span class="switch" :class="{ on: opts.aiGpu }" @click="toggleAiGpu"></span>
     </label>

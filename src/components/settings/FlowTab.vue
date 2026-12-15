@@ -5,17 +5,13 @@
       <h3>人员流向（跨摄像头走向）</h3>
       <span class="state-chip" :class="flowSummary.ok ? 'ready' : (flowSummary.enabled ? 'warn' : '')">{{ flowSummary.text }}</span>
     </div>
-    <p class="hint">同一人在时间窗内依次经过多个区域，就记一条「走向」事件，推送「谁从哪去了哪」。支持多跳，点「加途经点」可串更长。</p>
-    <details class="sd-example"><summary>前提与节点区域说明</summary>
-      保存流向会自动开启相关摄像头的「区域监测」与区域的「进出检测」（流向的物理前提）。仍可在区域规则里关掉「走出 / 走入区域」报警，不影响流向；手动关掉节点的「进出检测」则会标红「🔴 前提未满足」。
-      节点区域可圈选，也可选「画面全区域」（整幅画面的出现 / 离开即进出，不报警、不计数）。想精确圈选又不污染日常事件：到「区域规则」把该区域标为<b>「仅流向」</b>。
-    </details>
+    <p class="hint">依次经过多个区域就记一条「走向」，推送谁从哪去了哪。<button type="button" class="sd-more">详情</button><span class="sd-more-body">支持多跳，点「加途经点」串更长。保存流向会自动开启相关摄像头的「区域监测」与区域的「进出检测」；手动关掉节点进出检测会标红「🔴 前提未满足」。节点可选「画面全区域」；想精确圈选又不污染日常事件，到「区域规则」把该区域标为<b>「仅流向」</b>。</span></p>
 
     <div class="opt col">
       <span>
         <strong>相反流向防抖</strong>
         <em>短时间内走完两条相反流向时，第二条不推（多为重复触发）</em>
-        <details class="sd-example"><summary>示例</summary>如先 A「走入」、几秒后 B「走出」，第二条多半是同一次进出的重复触发。选「关闭」则两条都推。</details>
+        <button type="button" class="sd-more">详情</button><span class="sd-more-body">如先 A「走入」、几秒后 B「走出」，第二条多半是同一次进出的重复触发。选「关闭」则两条都推。</span>
       </span>
       <SelectField cls="mini" v-model.number="flowOppositeSec" :options="OPT_FLOW_OPPOSITE" />
     </div>
@@ -25,9 +21,7 @@
       <button class="btn small primary" @click="addFlow">＋ 新增流向</button>
     </div>
 
-    <p class="hint tight" v-if="!(opts.flows || []).length">
-      还没有任何流向。点「新增流向」创建第一条，例如「门口 → 走廊」「电梯厅 → 办公区」。
-    </p>
+    <p class="hint tight" v-if="!(opts.flows || []).length">还没有流向，点「新增流向」创建第一条。</p>
 
     <div class="flow-card" v-for="(flow, i) in (opts.flows || [])" :key="flow.id || i">
       <div class="flow-card-head">
@@ -69,10 +63,7 @@
               :options="zoneOptions(node.cam)"
               :placeholder="`第 ${ni + 1} 个节点区域`"
             />
-            <p class="hint tight" v-if="node.cam && !camHasZones(node.cam)">
-              该摄像头还没有圈选区域。可以直接选<b>「画面全区域」</b>（整幅画面的出现 / 离开即进出，无需圈选）；
-              要更精细的节点，请到对应画面的「更多操作 → 进出 / 徘徊区域」（图标 ▤）拖拽圈选，不是「圈选检测区域」（图标 ▢）。
-            </p>
+            <p class="hint tight" v-if="node.cam && !camHasZones(node.cam)">没圈区域可选<b>「画面全区域」</b>；精细节点去画面里圈选。<button type="button" class="sd-more">详情</button><span class="sd-more-body">到画面「更多操作 → 进出 / 徘徊区域」（▤）圈选，不是「圈选检测区域」（▢）。</span></p>
           </div>
           <div v-if="ni < flow.path.length - 1" class="flow-arrow">→</div>
         </template>
@@ -96,7 +87,7 @@
         <span>
           <strong>要求人脸身份</strong>
           <em>开启须识别人脸；关闭用匿名兜底匹配</em>
-          <details class="sd-example"><summary>匿名兜底说明</summary>没识别到人脸时按「同一时刻一条匿名链路」匹配，单人走完整条路径即有效；多人同窗并行可能串链。</details>
+          <button type="button" class="sd-more">详情</button><span class="sd-more-body">没识别到人脸时按「同一时刻一条匿名链路」匹配，单人走完整条路径即有效；多人同窗并行可能串链。</span>
         </span>
         <span class="switch" :class="{ on: flow.requireFace }" @click="flow.requireFace = !flow.requireFace"></span>
       </label>

@@ -6,8 +6,8 @@
       <button class="btn small" @click="addCamera">+ 新增一路</button>
     </div>
     <div class="hint">
-      拖动手柄排序；行首开关 = <b>停用这一路</b>（不再拉流、检测与推送），只想隐藏画面用「盲视」。
-      <details class="sd-example"><summary>说明</summary>停用后大屏不再显示，顶部记「已关闭 N 路」，点「恢复」一键开回。每行「人脸 / 姿态 / 区域」需在对应总开关页开启后才生效，关掉不看的通道最省算力；每路可单独选推送渠道（钉钉 / 企业微信 / Telegram），渠道凭据与限流在对应推送标签页配置。</details>
+      拖动手柄排序；行首开关 = <b>停用这一路</b>，只想隐藏画面用「盲视」。
+      <button type="button" class="sd-more">详情</button><span class="sd-more-body">停用后大屏不再显示，顶部记「已关闭 N 路」，点「恢复」一键开回。每行「人脸 / 姿态 / 区域」需在对应总开关页开启后才生效，关掉不看的通道最省算力；每路可单独选推送渠道（钉钉 / 企业微信 / Telegram），渠道凭据与限流在对应推送标签页配置。</span>
     </div>
 
     <div class="block-head digest-all-head">
@@ -32,18 +32,12 @@
       </select>
       <span class="cs-state">总开关开启时，所有通道按此间隔汇总（每路仍可单独微调）</span>
     </div>
-    <p class="hint">
-      总开关一键开启后，所有通道都按各自的「日常事件静默」把非关键事件摊平成定期播报
-      （默认每 30 分钟汇总一次、推送到已配置的渠道）。设备离线/上线与定时巡检也一并收入汇总，不再实时打扰。
-      各通道卡片下方仍可单独微调开关、渠道与间隔；关闭总开关会把每一路的开关一并关掉。
-    </p>
+    <p class="hint">总开关一键开启，各路按各自间隔汇总非关键事件。<button type="button" class="sd-more">详情</button><span class="sd-more-body">默认每 30 分钟推一次；设备上下线与定时巡检也并入汇总。每路仍可单独微调，关总开关会一并关掉各路。</span></p>
     <p
       class="hint warn"
       v-if="allDigestOn && silentYieldSlots(opts.silent).length"
     >
-      ⚠️ 日常事件静默与免打扰时段存在交集（{{ silentYieldSlots(opts.silent).join('、') }}）：
-      重叠期间日常静默会暂停收存，相关事件改由「免打扰汇总」单独推送，不计入日常汇总
-      （总开关全开时这些通道会合并成<b>一条</b>日常汇总推送）。
+      ⚠️ 与免打扰时段重叠（{{ silentYieldSlots(opts.silent).join('、') }}）时日常静默暂停，事件归「免打扰汇总」，不重复推。
     </p>
 
     <div class="cam-list" v-if="cams.length">
@@ -262,13 +256,7 @@
               <span class="cs-state">结束时间早于开始时间 = 跨零点（如 19:00 ~ 08:00）</span>
             </div>
           </template>
-          <p class="hint tight">
-            只影响<b>这一路</b>：命中时段时，所选渠道不再实时推送、改为收存，
-            时段结束后单独推送<b>本通道汇总</b>（期间没有事件就不打扰）。
-            与上面「免打扰（静默推送）」是<b>并集</b> —— 任一命中就静默该渠道；
-            两处同时命中时，事件归整体汇总，不会重复。
-            临时静默可在手机上发 <code>/csilent {{ cam.name || cam.id }} 2</code>。
-          </p>
+          <p class="hint tight">这一路命中时段时改为收存，结束后单独推汇总。<button type="button" class="sd-more">详情</button><span class="sd-more-body">与「免打扰」是并集，任一命中就静默该渠道，两处同时命中不重复；没事件就不打扰。临时静默可发 <code>/csilent {{ cam.name || cam.id }} 2</code>。</span></p>
         </div>
 
         <!--
@@ -335,8 +323,8 @@
           </div>
 
           <div class="hint tight">
-            这一路的日常事件合并成一条汇总推，<b>关键事件不受影响</b>；间隔 {{ DIGEST_INTERVAL_MIN }} ~ {{ DIGEST_INTERVAL_MAX }} 分钟。
-            <details class="sd-example"><summary>说明</summary>只管移动 / 人形 / 计数等日常事件，原样该推的人脸命中、静默提醒、满库提醒不受影响。与「通道静默」「免打扰」是让位关系：静默窗口生效时暂停吸收，事件归静默汇总不重复；窗口结束后恢复，已攒下的立刻补发。</details>
+            这一路日常事件合并推，<b>关键事件照常</b>；间隔 {{ DIGEST_INTERVAL_MIN }} ~ {{ DIGEST_INTERVAL_MAX }} 分。
+            <button type="button" class="sd-more">详情</button><span class="sd-more-body">只管移动 / 人形 / 计数等日常事件，原样该推的人脸命中、静默提醒、满库提醒不受影响。与「通道静默」「免打扰」是让位关系：静默窗口生效时暂停吸收，事件归静默汇总不重复；窗口结束后恢复，已攒下的立刻补发。</span>
           </div>
         </div>
       </div>
