@@ -1780,7 +1780,7 @@ export const BRAND = {
    *    三处不一致时 `npm ci` 会告警、桌面端「关于」与包内版本会对不上。
    *    规则见根目录 CHANGELOG.md（语义化版本：加功能 +0.1.0，修 bug +0.0.1）。
    */
-  version: '1.9.37'
+  version: '1.9.38'
 }
 
 export const STORAGE_KEY = 'monitor-wall-config-v1'
@@ -2354,6 +2354,30 @@ export function syncChannelCameras(cameras, opts) {
   })
 }
 
+/**
+ * §5.252 把浏览器用的 ws/wss-flv 地址推导成后端直拉用的 HTTP-FLV 地址。
+ *
+ * 背景：大屏由浏览器直连 wss，Node 后端却要先开一个 WebSocket 把字节流灌给
+ * ffmpeg。某台机器对外 HTTPS/TLS 出网整体异常时，浏览器没事、后端却一直在
+ * `secure TLS connection` 握手处断连，重启进程无效。该平台同一路流明确提供
+ * `http://host:80/rtp/<stream>.live.flv?...`，ffmpeg 原生支持，完全绕开
+ * Node 的 TLS WebSocket。
+ *
+ * 只认 ws/wss 且路径以 .flv 结尾的地址；其它协议一律返回空串，避免把
+ * rtsp / https mp4 之类的配置误改掉。
+ */
+export function deriveBackendUrl(url) {
+  const s = String(url == null ? '' : url).trim()
+  const m = /^(wss?):\/\/([^/?#]+)(\/[^?#]*\.flv)(\?[^#]*)?$/i.exec(s)
+  if (!m) return ''
+  const [, scheme, authority, pathname, query = ''] = m
+  let host = authority
+  if (/:443$/.test(host)) host = host.replace(/:443$/, ':80')
+  else if (!/:\d+$/.test(host)) host = `${host}:80`
+  // ws://host:8080 → http://host:8080，端口照旧，只换协议
+  return `http://${host}${pathname}${query}`
+}
+
 /** 补齐历史配置里缺失的通道级推送开关，避免旧存档读进来是 undefined */
 export function normalizeCameraChannels(cam) {
   if (!cam || typeof cam !== 'object') return cam
@@ -2362,8 +2386,18 @@ export function normalizeCameraChannels(cam) {
   if (cam.push === undefined) cam.push = true
   // 子码流是后加的字段，老存档里没有 → 补成空串（= 永远拉主码流，行为不变）
   if (typeof cam.urlSub !== 'string') cam.urlSub = ''
-  // 后端专用流地址同样是后加的，老存档补空串（= 与页面共用同一个地址）
+  // 后端专用流地址同样是后加的，老存档补空串
   if (typeof cam.urlBackend !== 'string') cam.urlBackend = ''
+  /*
+   * §5.252 空值 = 自动推导，不再一律「与页面共用同一个地址」：
+   * 页面是 ws/wss-flv 时，后端改用同平台 HTTP-FLV（80 端口）直拉，
+   * 绕开 Node 侧 TLS WebSocket；其它协议（rtsp / https mp4 等）保持原样。
+   * 用户显式填过的地址一律不覆盖。
+   */
+  if (!cam.urlBackend) {
+    const derived = deriveBackendUrl(cam.url)
+    if (derived) cam.urlBackend = derived
+  }
   // 区域规则是后加的字段，老存档里没有
   if (!Array.isArray(cam.zones)) cam.zones = []
   // §5.231 逐区域进/出推送细调：老存档没有这两项 → 补成 true（= 跟随全局总闸，行为不变）。

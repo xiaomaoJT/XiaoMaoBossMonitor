@@ -95,17 +95,23 @@
           placeholder="子码流地址（选填）· 网格默认拉它，放大时自动切主码流"
         />
         <!--
-          后端专用流地址（选填）：浏览器只能播 ws/wss-flv，后端却能直接吃
-          rtsp:// 或 https://…live.mp4（实测这类平台的 rtsp:554 与 https mp4 都通）。
-          走这些协议由 ffmpeg 原生拉取，不必先经 WebSocket 转一道，多路并发时更稳。
-          留空 = 后端与页面共用上面那个地址。
+          后端专用流地址（选填）：浏览器播 ws/wss-flv，后端则走 ffmpeg 原生协议。
+          ws/wss-flv 留空时会自动推导成同平台的 HTTP-FLV（80 端口），绕开 Node TLS；
+          也可手填 rtsp:// 或 https://…live.mp4。显式填过的值不会被覆盖。
         -->
         <input
           class="field url-sub"
           v-model.trim="cam.urlBackend"
           spellcheck="false"
-          placeholder="后端流地址（选填）· 可填 rtsp:// 或 https://…live.mp4，留空 = 与上面相同"
+          placeholder="后端流地址（选填）· ws/wss-flv 自动改走 http-flv，也可填 rtsp://"
         />
+        <button
+          v-if="deriveBackendUrl(cam.url)"
+          type="button"
+          class="sd-more"
+          title="把推导出的 HTTP-FLV 地址填到后端专用地址"
+          @click="cam.urlBackend = deriveBackendUrl(cam.url)"
+        >用 HTTP-FLV</button>
         <div class="cam-tags">
           <button
             class="tag mini master"
@@ -337,6 +343,7 @@
 
 <script setup>
 import { inject } from 'vue'
+import { deriveBackendUrl } from '../../config/defaults.js'
 
 /* 设置抽屉上下文（父级 SettingsDrawer 用 provide('sd', …) 暴露全部状态 / 函数 / emit / props） */
 const sd = inject('sd')

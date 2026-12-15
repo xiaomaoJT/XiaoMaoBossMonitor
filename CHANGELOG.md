@@ -19,6 +19,20 @@
 
 ---
 
+## [1.9.38] — 2026-12-15
+
+> 本段**有前端同步**（完整版 v2.8.51 → v2.8.52）：浏览器用的 ws/wss-flv 地址在后端侧自动推导为 HTTP-FLV，绕开 Node 的 TLS WebSocket。服务端 `source.mjs` / `headless-monitor.mjs` 不在本仓库；本仓库同步的是 `src/` 下的同源判定与设置页 UI。
+
+### 变更
+- README 版本口径：完整版 **v2.8.52** / 本仓库 **v1.9.38**。
+- `src/config/defaults.js`：新增 `deriveBackendUrl()`，把 `wss://host:443/…live.flv` 映射为 `http://host:80/…live.flv`；`normalizeCameraChannels` 在 `urlBackend` 为空时自动填入，显式值不覆盖。
+- `src/components/settings/CamsTab.vue`：后端地址框旁新增小淡的「用 HTTP-FLV」文字链接，placeholder 同步改为推荐 HTTP-FLV；这条推导对 rtsp / https mp4 等非 FLV 地址不生效。
+- 前端行为不变；后端侧的 `syncPushMirror` 自动填充与 TLS 错误降噪在完整版服务包里，不在本仓库。
+
+### 验证
+- 完整版侧 `npm run build` 通过，s218 / s237 / s251 全绿（s251 用用户提供的完整流地址做逐字符断言）。
+- 用户提供的地址逐字符一致：`wss://…live.flv` → `http://media.gxzh56.net:80/rtp/…live.flv?originTypeStr=rtp_push&videoCodec=H265`。
+
 ## [1.9.37] — 2026-12-15
 
 > 本段**有前端样式同步**（完整版 v2.8.50 → v2.8.51）：「详情」按钮压小压淡，并从块级描述之后移进描述文字末尾，不再单独换行。托盘端 `console.js` / `console.css` 不在本仓库；本仓库同步的是 `src/` 下的同源实现与 UI。
