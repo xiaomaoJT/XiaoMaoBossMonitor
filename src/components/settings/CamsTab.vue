@@ -99,19 +99,21 @@
           ws/wss-flv 留空时会自动推导成同平台的 HTTP-FLV（80 端口），绕开 Node TLS；
           也可手填 rtsp:// 或 https://…live.mp4。显式填过的值不会被覆盖。
         -->
-        <input
-          class="field url-sub"
-          v-model.trim="cam.urlBackend"
-          spellcheck="false"
-          placeholder="后端流地址（选填）· ws/wss-flv 自动改走 http-flv，也可填 rtsp://"
-        />
-        <button
-          v-if="deriveBackendUrl(cam.url)"
-          type="button"
-          class="sd-more"
-          title="把推导出的 HTTP-FLV 地址填到后端专用地址"
-          @click="cam.urlBackend = deriveBackendUrl(cam.url)"
-        >用 HTTP-FLV</button>
+        <div class="url-backend-row">
+          <input
+            class="field url-sub"
+            v-model.trim="cam.urlBackend"
+            spellcheck="false"
+            placeholder="后端流地址（选填）· 自动改走 HTTP-FLV"
+          />
+          <button
+            v-if="flvOf(cam) && cam.urlBackend !== flvOf(cam)"
+            type="button"
+            class="flv-pick"
+            title="把推导出的 HTTP-FLV 地址填到后端专用地址"
+            @click="cam.urlBackend = flvOf(cam)"
+          >HTTP-FLV</button>
+        </div>
         <div class="cam-tags">
           <button
             class="tag mini master"
@@ -344,6 +346,8 @@
 <script setup>
 import { inject } from 'vue'
 import { deriveBackendUrl } from '../../config/defaults.js'
+
+const flvOf = (cam) => deriveBackendUrl(cam && cam.url)
 
 /* 设置抽屉上下文（父级 SettingsDrawer 用 provide('sd', …) 暴露全部状态 / 函数 / emit / props） */
 const sd = inject('sd')

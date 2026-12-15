@@ -19,6 +19,15 @@
 
 ---
 
+## [1.9.39] — 2026-12-15
+
+> 本段**有前端同步**（完整版 v2.8.52 → v2.8.53）：后端 HTTP-FLV 推导入口的样式收敛，不再单独占一行。
+
+### 变更
+- README 版本口径：完整版 **v2.8.53** / 本仓库 **v1.9.39**。
+- `src/components/settings/CamsTab.vue`：推导按钮从独立的 `sd-more` 小字改为嵌在后端地址输入框右端的 `flv-pick` 小标签；已自动填好时隐藏，placeholder 缩短。
+- `src/styles/settings.css`：新增 `.url-backend-row` / `.flv-pick`，输入框右侧留出标签空间。
+
 ## [1.9.38] — 2026-12-15
 
 > 本段**有前端同步**（完整版 v2.8.51 → v2.8.52）：浏览器用的 ws/wss-flv 地址在后端侧自动推导为 HTTP-FLV，绕开 Node 的 TLS WebSocket。服务端 `source.mjs` / `headless-monitor.mjs` 不在本仓库；本仓库同步的是 `src/` 下的同源判定与设置页 UI。

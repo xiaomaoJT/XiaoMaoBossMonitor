@@ -1594,6 +1594,35 @@
   font-size: 12px;
 }
 
+/* §5.252 后端地址：推导按钮收在输入框右端，已自动填好时不再显示，
+   避免原先「输入框下面挂一行孤零零小字」的观感。 */
+.sd-scope .url-backend-row{
+  position: relative;
+  margin-top: 6px;
+}
+.sd-scope .url-backend-row .url-sub{
+  margin-top: 0;
+  padding-right: 80px;
+}
+.sd-scope .flv-pick{
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel-deep);
+  color: var(--text-dim-2);
+  font-size: 10.5px;
+  line-height: 1;
+  cursor: pointer;
+}
+.sd-scope .flv-pick:hover{
+  color: var(--text);
+  border-color: var(--line-strong, var(--line));
+}
+
 .sd-scope .icon-btn{
   display: inline-flex;
   align-items: center;
